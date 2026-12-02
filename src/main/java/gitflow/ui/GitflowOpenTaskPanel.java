@@ -3,6 +3,7 @@ package gitflow.ui;
 import com.intellij.openapi.application.ApplicationManager;
 import com.intellij.openapi.components.ServiceManager;
 import com.intellij.openapi.project.Project;
+import com.intellij.openapi.ui.ValidationInfo;
 import com.intellij.openapi.vcs.VcsTaskHandler;
 import com.intellij.tasks.LocalTask;
 import com.intellij.tasks.Task;
@@ -11,6 +12,7 @@ import com.intellij.tasks.impl.TaskManagerImpl;
 import com.intellij.tasks.ui.TaskDialogPanel;
 import git4idea.branch.GitBranchUtil;
 import git4idea.repo.GitRepository;
+import gitflow.BranchNameSlug;
 import gitflow.GitflowBranchUtil;
 import gitflow.GitflowBranchUtilManager;
 import gitflow.GitflowConfigUtil;
@@ -20,6 +22,7 @@ import gitflow.actions.StartBugfixAction;
 import gitflow.actions.StartFeatureAction;
 import gitflow.actions.StartHotfixAction;
 import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
 import javax.swing.*;
 import java.awt.event.ItemEvent;
@@ -82,9 +85,7 @@ public class GitflowOpenTaskPanel extends TaskDialogPanel implements ItemListene
 
         myRepo = GitBranchUtil.getCurrentRepository(project);
 
-        String branchName = myVcsTaskHandler != null
-                                            ? myVcsTaskHandler.cleanUpBranchName(myTaskManager.constructDefaultBranchName(task))
-                                            : myTaskManager.suggestBranchName(task);
+        String branchName = suggestBranchName(task);
 
         featureName.setText(branchName);
         featureName.setEditable(false);
@@ -114,6 +115,54 @@ public class GitflowOpenTaskPanel extends TaskDialogPanel implements ItemListene
     @Override
     public JComponent getPanel() {
         return myPanel;
+    }
+
+    @NotNull
+    private String suggestBranchName(Task task) {
+        String branchName = myVcsTaskHandler != null
+                ? myVcsTaskHandler.cleanUpBranchName(myTaskManager.constructDefaultBranchName(task))
+                : myTaskManager.suggestBranchName(task);
+
+        // The IDE's default format is the task id, which is empty for a task that comes from no issue tracker
+        return branchName.isBlank() ? BranchNameSlug.of(task.getSummary()) : branchName;
+    }
+
+    @Override
+    public void taskNameChanged(Task oldTask, Task newTask) {
+        String oldBranchName = suggestBranchName(oldTask);
+        String newBranchName = suggestBranchName(newTask);
+
+        for (JTextField field : new JTextField[]{featureName, hotfixName, bugfixName}) {
+            // Leave alone a name the user has edited
+            if (field.getText().equals(oldBranchName)) {
+                field.setText(newBranchName);
+            }
+        }
+    }
+
+    @Nullable
+    @Override
+    public ValidationInfo validate() {
+        JTextField selectedName = getSelectedNameField();
+        if (selectedName != null && selectedName.getText().isBlank()) {
+            return new ValidationInfo("No branch name specified", selectedName);
+        }
+        return null;
+    }
+
+    /**
+     * @return The name field of the selected action, or null when no branch is to be started
+     */
+    @Nullable
+    private JTextField getSelectedNameField() {
+        if (startFeatureRadioButton.isSelected()) {
+            return featureName;
+        } else if (startHotfixRadioButton.isSelected()) {
+            return hotfixName;
+        } else if (startBugfixRadioButton.isSelected()) {
+            return bugfixName;
+        }
+        return null;
     }
 
     @Override
