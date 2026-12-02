@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 - Load the plugin in IDEs without the Issue Trackers plugin, such as IntelliJ IDEA, Rider and CLion 2026.3: only the Gitflow options in the Open Task and Close Task dialogs need it, and it may have to be installed separately (#21).
 - Require a branch name to start a feature, hotfix or bugfix from the Open Task dialog, and suggest one from the task name when the task comes from no issue tracker.
+- Stop logging the `ActionUpdateThread.OLD_EDT` deprecation error in older IDEs such as IntelliJ IDEA 2024.2, when the actions to initialize a repository are shown (#12).
 
 ## [0.9.8] - 2026-11-25
 

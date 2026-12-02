@@ -65,6 +65,12 @@ class RepoActions extends BranchActionGroup implements PopupElementWithAdditiona
             actionList.add(new Separator("Advanced"));
 
             actionList.add(new ActionGroup("Advanced", true) {
+                // getChildren() only creates the actions: it touches no Swing or EDT-only state
+                @Override
+                public @NotNull ActionUpdateThread getActionUpdateThread() {
+                    return ActionUpdateThread.BGT;
+                }
+
                 @NotNull
                 @Override
                 public AnAction[] getChildren(@Nullable AnActionEvent anActionEvent) {
@@ -85,6 +91,12 @@ class RepoActions extends BranchActionGroup implements PopupElementWithAdditiona
         }
 
         return actionGroup;
+    }
+
+    // getChildren() only creates the actions: it touches no Swing or EDT-only state
+    @Override
+    public @NotNull ActionUpdateThread getActionUpdateThread() {
+        return ActionUpdateThread.BGT;
     }
 
     @NotNull

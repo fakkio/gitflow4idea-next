@@ -1,6 +1,7 @@
 package gitflow;
 
 import com.intellij.openapi.actionSystem.ActionGroup;
+import com.intellij.openapi.actionSystem.ActionUpdateThread;
 import com.intellij.openapi.actionSystem.AnAction;
 import com.intellij.openapi.actionSystem.AnActionEvent;
 import com.intellij.openapi.project.Project;
@@ -11,6 +12,12 @@ import org.jetbrains.annotations.Nullable;
 public class GitflowMenu extends ActionGroup {
     public GitflowMenu() {
         super("Gitflow", true);
+    }
+
+    // getChildren() builds the actions from the repositories: RepoActions posts its icon update to the EDT by itself
+    @Override
+    public @NotNull ActionUpdateThread getActionUpdateThread() {
+        return ActionUpdateThread.BGT;
     }
 
     @NotNull

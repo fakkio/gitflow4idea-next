@@ -1,5 +1,6 @@
 package gitflow.actions;
 
+import com.intellij.openapi.actionSystem.ActionUpdateThread;
 import com.intellij.openapi.actionSystem.AnActionEvent;
 import com.intellij.openapi.application.Application;
 import com.intellij.openapi.application.ApplicationManager;
@@ -17,6 +18,7 @@ import gitflow.GitflowBranchUtil;
 import gitflow.GitflowBranchUtilManager;
 import gitflow.IDEAUtils;
 import gitflow.ui.NotifyUtil;
+import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
@@ -40,6 +42,12 @@ public abstract class GitflowAction extends DumbAwareAction {
         myRepo = repo;
 
         branchUtil = GitflowBranchUtilManager.getBranchUtil(myRepo);
+    }
+
+    // EDT: update() of the subclasses runs no git, and reads cached branch lists that the start dialogs change on the EDT
+    @Override
+    public @NotNull ActionUpdateThread getActionUpdateThread() {
+        return ActionUpdateThread.EDT;
     }
 
     @Override
