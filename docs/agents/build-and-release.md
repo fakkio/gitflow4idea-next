@@ -32,6 +32,6 @@ PhpStorm and the older IDEs bundle Issue Trackers. IntelliJ IDEA 2026.3 bundles 
 
 ## CI
 
-`.github/workflows/build.yml` runs `buildPlugin verifyPlugin` on push and pull requests, against the default platform, and verifies on IC-2024.2.6 and PS-2026.3. The version check is skipped there (`CI` is set); locally, `-PskipVersionCheck` skips it.
+`.github/workflows/build.yml` runs `buildPlugin test verifyPlugin` on push and pull requests, against the default platform, and verifies on IC-2024.2.6 and PS-2026.3. The version check is skipped there (`CI` is set); locally, `-PskipVersionCheck` skips it.
 
 Each IDE the verifier downloads takes several gigabytes: check free disk before adding one. Verifying on IU-2026.3 offline reports `com.intellij.tasks (optional): Unavailable`, and is still "Compatible".
