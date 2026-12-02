@@ -63,7 +63,7 @@ With the JetBrains *Issue Trackers* plugin (*Task Management* in older IDEs), th
 
 ### Options
 
-**Settings > Other Settings > Gitflow** holds the per-project defaults for each branch type:
+**Settings > Gitflow** holds the per-project defaults for each branch type:
 
 <img src="docs/screenshots/settings.png" alt="The Gitflow settings page" width="640">
 
