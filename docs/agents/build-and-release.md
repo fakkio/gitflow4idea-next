@@ -28,7 +28,18 @@ Done when the zip's filename carries the bumped version and `BUILD SUCCESSFUL` w
 
 The plugin depends on `com.intellij.tasks` (Issue Trackers) optionally: its extension is in `gitflow4idea-next-tasks.xml`, loaded only when that plugin is there. Classes outside the task dialog panels and their provider must not reference `com.intellij.tasks.*`.
 
-PhpStorm and the older IDEs bundle Issue Trackers. IntelliJ IDEA 2026.3 bundles only `com.intellij.platform.tasks` (the API classes), so `build.gradle.kts` takes `com.intellij.tasks` from the Marketplace for the default platform. With `-PplatformLocalPath=<IDE dir>` the local IDE is used as it is.
+PhpStorm and the older IDEs bundle Issue Trackers. IntelliJ IDEA 2026.3 bundles only `com.intellij.platform.tasks` (the API classes), so there `com.intellij.tasks` comes from the Marketplace. `build.gradle.kts` picks between the two by looking at what the requested platform (`-PplatformVersion`, or the default one) bundles. With `-PplatformLocalPath=<IDE dir>` the local IDE is used as it is.
+
+## Running on the oldest supported build (242)
+
+Set `JAVA_HOME` as in step 2 of "Steps", then:
+
+```
+./gradlew runIde -PplatformVersion=2024.2.6    # sandbox IDE with the plugin
+./gradlew test -PplatformVersion=2024.2.6
+```
+
+The first run downloads IntelliJ IDEA Ultimate 2024.2.6 (several gigabytes), which may ask for a license or a trial in the sandbox. With a 242 IDE already on disk (Community needs no license), pass `-PplatformLocalPath=<IDE dir>` instead.
 
 ## CI
 

@@ -85,8 +85,12 @@ dependencies {
         if (platformLocalPath != null) {
             bundledPlugins("com.intellij.tasks")
         } else {
-            bundledPlugins("com.intellij.platform.tasks")
-            compatiblePlugins("com.intellij.tasks")
+            // Providers: what the platform bundles is known only once it has been resolved.
+            val bundlesTasks = provider {
+                "com.intellij.tasks" in project.intellijPlatform.productInfo.bundledPlugins
+            }
+            bundledPlugins(bundlesTasks.map { listOf(if (it) "com.intellij.tasks" else "com.intellij.platform.tasks") })
+            compatiblePlugins(bundlesTasks.map { if (it) emptyList() else listOf("com.intellij.tasks") })
         }
         testFramework(TestFrameworkType.Platform)
         pluginVerifier()
