@@ -34,6 +34,12 @@ tasks.processResources {
     from("LICENSE.txt") { into("META-INF") }
 }
 
+// Always instrument from scratch. An incremental run goes over classes it has already instrumented and
+// adds another $$$getFont$$$ to AbstractBranchStartDialog, which then fails to load (ClassFormatError).
+tasks.instrumentCode {
+    outputs.upToDateWhen { false }
+}
+
 // Fails buildPlugin when src/ changed after the commit that last set `version`, so a rebuilt
 // zip never carries an already-released version number. Skipped on CI, or with -PskipVersionCheck.
 val checkVersionBump by tasks.registering {
