@@ -135,7 +135,7 @@ intellijPlatform {
               <li>Initialize or re-initialize git-flow in a repository, with your own branch names and prefixes</li>
               <li>Per-project defaults for every branch type: fetch before start, keep the branch after finish, <code>--no-ff</code>, push on finish, tag message and more</li>
               <li>Merge conflicts during a finish open the IDE merge tool, then the finish is retried</li>
-              <li>Open Task and Close Task dialogs can start and finish a git-flow branch for the task</li>
+              <li>Open Task and Close Task dialogs can start and finish a git-flow branch for the task (needs the JetBrains <b>Issue Trackers</b> plugin, which some IDEs do not bundle: install it separately there)</li>
             </ul>
 
             <p><b>Requirements</b></p>

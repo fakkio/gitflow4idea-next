@@ -1,0 +1,6 @@
+<!-- Loaded only when the Issue Trackers plugin (com.intellij.tasks) is installed and enabled. -->
+<idea-plugin>
+    <extensions defaultExtensionNs="com.intellij">
+        <tasks.dialogPanelProvider implementation="gitflow.ui.GitflowTaskDialogPanelProvider"/>
+    </extensions>
+</idea-plugin>

@@ -59,7 +59,7 @@ Open a project that is a Git repository. A **Gitflow** widget appears in the sta
 
 If a finish stops on a merge conflict, the plugin opens the IDE's merge tool and retries the finish once the conflicts are resolved.
 
-With the bundled *Task Management* plugin, the **Open Task** and **Close Task** dialogs gain Gitflow options to start a feature or hotfix for the task and to finish it on close.
+With the JetBrains *Issue Trackers* plugin (*Task Management* in older IDEs), the **Open Task** and **Close Task** dialogs gain Gitflow options to start a feature, hotfix or bugfix for the task and to finish it on close. Some IDEs bundle that plugin; in others, such as IntelliJ IDEA, Rider and CLion 2026.3, install it separately from the JetBrains Marketplace. The rest of this plugin works without it.
 
 ### Options
 

@@ -26,10 +26,12 @@ Done when the zip's filename carries the bumped version and `BUILD SUCCESSFUL` w
 
 ## The tasks plugin
 
-The plugin depends on `com.intellij.tasks`. PhpStorm and the older IDEs bundle it. IntelliJ IDEA 2026.3 bundles only `com.intellij.platform.tasks` (the API classes), so `build.gradle.kts` takes `com.intellij.tasks` from the Marketplace for the default platform. With `-PplatformLocalPath=<IDE dir>` the local IDE is used as it is.
+The plugin depends on `com.intellij.tasks` (Issue Trackers) optionally: its extension is in `gitflow4idea-next-tasks.xml`, loaded only when that plugin is there. Classes outside the task dialog panels and their provider must not reference `com.intellij.tasks.*`.
+
+PhpStorm and the older IDEs bundle Issue Trackers. IntelliJ IDEA 2026.3 bundles only `com.intellij.platform.tasks` (the API classes), so `build.gradle.kts` takes `com.intellij.tasks` from the Marketplace for the default platform. With `-PplatformLocalPath=<IDE dir>` the local IDE is used as it is.
 
 ## CI
 
 `.github/workflows/build.yml` runs `buildPlugin verifyPlugin` on push and pull requests, against the default platform, and verifies on IC-2024.2.6 and PS-2026.3. The version check is skipped there (`CI` is set); locally, `-PskipVersionCheck` skips it.
 
-Each IDE the verifier downloads takes several gigabytes: check free disk before adding one. Verifying on IU-2026.3 reports `com.intellij.tasks: Unavailable`.
+Each IDE the verifier downloads takes several gigabytes: check free disk before adding one. Verifying on IU-2026.3 offline reports `com.intellij.tasks (optional): Unavailable`, and is still "Compatible".
