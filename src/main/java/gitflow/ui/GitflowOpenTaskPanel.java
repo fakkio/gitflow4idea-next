@@ -1,6 +1,5 @@
 package gitflow.ui;
 
-import com.intellij.openapi.application.ApplicationManager;
 import com.intellij.openapi.components.ServiceManager;
 import com.intellij.openapi.project.Project;
 import com.intellij.openapi.ui.ValidationInfo;
@@ -16,7 +15,7 @@ import gitflow.BranchNameSlug;
 import gitflow.GitflowBranchUtil;
 import gitflow.GitflowBranchUtilManager;
 import gitflow.GitflowConfigUtil;
-import gitflow.GitflowState;
+import gitflow.GitflowProjectState;
 import gitflow.actions.GitflowAction;
 import gitflow.actions.StartBugfixAction;
 import gitflow.actions.StartFeatureAction;
@@ -52,7 +51,7 @@ public class GitflowOpenTaskPanel extends TaskDialogPanel implements ItemListene
     private LocalTask myPreviousTask;
     private Task currentTask;
 
-    private GitflowState gitflowState;
+    private GitflowProjectState gitflowProjectState;
 
 
     public GitflowOpenTaskPanel(Project project, Task task, GitRepository repo){
@@ -68,7 +67,7 @@ public class GitflowOpenTaskPanel extends TaskDialogPanel implements ItemListene
             myVcsTaskHandler = vcsTaskHAndlers[0];
         }
 
-        gitflowState = ApplicationManager.getApplication().getService(GitflowState.class);
+        gitflowProjectState = project.getService(GitflowProjectState.class);
         gitflowBranchUtil = GitflowBranchUtilManager.getBranchUtil(myRepo);
 
         GitflowConfigUtil gitflowConfigUtil = GitflowConfigUtil.getInstance(project, myRepo);
@@ -206,7 +205,7 @@ public class GitflowOpenTaskPanel extends TaskDialogPanel implements ItemListene
                 TaskManagerImpl.addBranches(localTask, next, false);
 
                 //maps branch to task
-                gitflowState.setTaskBranch(currentTask.getId(), fullBranchName);
+                gitflowProjectState.setTaskBranch(currentTask.getId(), fullBranchName);
             }
         });
     }

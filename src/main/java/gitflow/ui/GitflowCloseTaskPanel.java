@@ -9,6 +9,7 @@ import git4idea.repo.GitRepository;
 import gitflow.GitflowBranchUtil;
 import gitflow.GitflowBranchUtilManager;
 import gitflow.GitflowConfigurable;
+import gitflow.GitflowProjectState;
 import gitflow.GitflowState;
 import gitflow.actions.FinishBugfixAction;
 import gitflow.actions.FinishFeatureAction;
@@ -33,8 +34,6 @@ public class GitflowCloseTaskPanel extends TaskDialogPanel {
     private GitRepository myRepo;
     private GitflowBranchUtil gitflowBranchUtil;
 
-    final private GitflowState gitflowState;
-
     // Full name of the branch linked to the task, null when there is none to finish.
     // Read once, when the dialog opens, so that what is offered is also what is run.
     @Nullable
@@ -44,7 +43,6 @@ public class GitflowCloseTaskPanel extends TaskDialogPanel {
         myProject = project;
         myTask = task;
         myRepo = repo;
-        gitflowState = ApplicationManager.getApplication().getService(GitflowState.class);
         finishableBranchName = findFinishableBranch();
 
         gitflowBranchUtil = GitflowBranchUtilManager.getBranchUtil(myRepo);
@@ -59,10 +57,20 @@ public class GitflowCloseTaskPanel extends TaskDialogPanel {
         }
     }
 
+    // The links saved by earlier versions carry no project, so they count only when the project has none of its own
+    @Nullable
+    private String findLinkedBranch() {
+        String taskId = myTask.getId();
+        String branchName = myProject.getService(GitflowProjectState.class).getTaskBranch(taskId);
+        return branchName != null
+                ? branchName
+                : ApplicationManager.getApplication().getService(GitflowState.class).getTaskBranch(taskId);
+    }
+
     // The link outlives its branch, which may have been finished or deleted since
     @Nullable
     private String findFinishableBranch() {
-        String branchName = gitflowState.getTaskBranch(myTask.getId());
+        String branchName = findLinkedBranch();
         if (branchName == null || myRepo.getBranches().findLocalBranch(branchName) == null) {
             return null;
         }

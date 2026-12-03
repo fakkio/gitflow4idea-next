@@ -9,7 +9,8 @@ import org.jetbrains.annotations.Nullable;
 import java.util.HashMap;
 
 /**
- * Persistent state for Gitflow component
+ * The links between tasks and Gitflow branches saved by 0.9.8 and earlier, for the whole IDE. Read only:
+ * new links go to {@link GitflowProjectState}.
  * Created by opherv on 8/17/16.
  */
 
@@ -50,10 +51,5 @@ public class GitflowState implements PersistentStateComponent<GitflowState> {
 
     public String getTaskBranch(String taskId){
         return taskBranches.get(taskId);
-    }
-
-
-    public void setTaskBranch(String taskId, String branchName){
-        taskBranches.put(taskId, branchName);
     }
 }

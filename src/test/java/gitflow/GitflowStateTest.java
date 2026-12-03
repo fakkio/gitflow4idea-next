@@ -33,11 +33,25 @@ public class GitflowStateTest {
     }
 
     @Test
-    public void remembersTheBranchOfATaskWithoutIssueTrackers() throws Exception {
+    public void findsTheBranchOfATaskWithoutIssueTrackers() throws Exception {
         Class<?> stateClass = new NoIssueTrackersClassLoader().loadClass("gitflow.GitflowState");
         Object state = stateClass.getConstructor().newInstance();
+        Object saved = XmlSerializer.deserialize(JDOMUtil.load(SAVED_BY_0_9_8), stateClass);
 
-        stateClass.getMethod("setTaskBranch", String.class, String.class).invoke(state, "PROJ-1", "feature/PROJ-1");
+        stateClass.getMethod("loadState", stateClass).invoke(state, saved);
+
+        assertEquals("feature/PROJ-1", stateClass.getMethod("getTaskBranch", String.class).invoke(state, "PROJ-1"));
+    }
+
+    @Test
+    public void remembersTheBranchOfATaskInAProjectWithoutIssueTrackers() throws Exception {
+        Class<?> stateClass = new NoIssueTrackersClassLoader().loadClass("gitflow.GitflowProjectState");
+        Object saved = stateClass.getConstructor().newInstance();
+        Object state = stateClass.getConstructor().newInstance();
+
+        stateClass.getMethod("setTaskBranch", String.class, String.class).invoke(saved, "PROJ-1", "feature/PROJ-1");
+        Object links = stateClass.getMethod("getState").invoke(saved);
+        stateClass.getMethod("loadState", links.getClass()).invoke(state, links);
 
         assertEquals("feature/PROJ-1", stateClass.getMethod("getTaskBranch", String.class).invoke(state, "PROJ-1"));
     }
