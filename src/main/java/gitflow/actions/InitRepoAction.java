@@ -86,7 +86,7 @@ public class InitRepoAction extends GitflowAction {
                             myProject.getMessageBus().syncPublisher(GitRepository.GIT_REPO_CHANGE).repositoryChanged(myRepo);
                         });
                     } else {
-                        NotifyUtil.notifyError(myProject, "Error", result.getErrorOutputAsJoinedString() + "Please have a look at the Version Control console for more details");
+                        NotifyUtil.notifyError(myProject, "Error", result.getErrorOutputAsJoinedString() + " Please have a look at the Version Control console for more details");
                     }
                 }
             }.queue();
