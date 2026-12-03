@@ -17,6 +17,7 @@ import gitflow.actions.FinishBugfixAction;
 import gitflow.actions.FinishFeatureAction;
 import gitflow.actions.FinishHotfixAction;
 import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
 import javax.swing.*;
 
@@ -40,11 +41,17 @@ public class GitflowCloseTaskPanel extends TaskDialogPanel {
 
     final private GitflowState gitflowState;
 
+    // Full name of the branch linked to the task, null when there is none to finish.
+    // Read once, when the dialog opens, so that what is offered is also what is run.
+    @Nullable
+    final private String finishableBranchName;
+
     GitflowCloseTaskPanel(Project project, Task task, GitRepository repo){
         myProject = project;
         myTask = task;
         myRepo = repo;
         gitflowState = ApplicationManager.getApplication().getService(GitflowState.class);
+        finishableBranchName = findFinishableBranch();
 
         gitflowBranchUtil = GitflowBranchUtilManager.getBranchUtil(myRepo);
         myTaskManager = (TaskManagerImpl) TaskManager.getManager(project);
@@ -74,21 +81,30 @@ public class GitflowCloseTaskPanel extends TaskDialogPanel {
 
     }
 
+    // The link outlives its branch, which may have been finished or deleted since
+    @Nullable
+    private String findFinishableBranch() {
+        String branchName = gitflowState.getTaskBranch(myTask.getId());
+        if (branchName == null || myRepo.getBranches().findLocalBranch(branchName) == null) {
+            return null;
+        }
+        return branchName;
+    }
+
     @NotNull
     @Override
     public JComponent getPanel() {
-        String taskBranchName = gitflowState.getTaskBranch(myTask.getId());
-        if (taskBranchName != null) {
+        if (finishableBranchName != null) {
             myPanel.setVisible(true);
-            if (gitflowBranchUtil.isBranchFeature(taskBranchName)) {
+            if (gitflowBranchUtil.isBranchFeature(finishableBranchName)) {
                 finishFeaturePanel.setVisible(true);
                 finishHotfixPanel.setVisible(false);
                 finishBugfixPanel.setVisible(false);
-            } else if (gitflowBranchUtil.isBranchHotfix(taskBranchName)) {
+            } else if (gitflowBranchUtil.isBranchHotfix(finishableBranchName)) {
                 finishFeaturePanel.setVisible(false);
                 finishHotfixPanel.setVisible(true);
                 finishBugfixPanel.setVisible(false);
-            } else if (gitflowBranchUtil.isBranchBugfix(taskBranchName)) {
+            } else if (gitflowBranchUtil.isBranchBugfix(finishableBranchName)) {
                 finishFeaturePanel.setVisible(false);
                 finishHotfixPanel.setVisible(false);
                 finishBugfixPanel.setVisible(true);
@@ -103,11 +119,8 @@ public class GitflowCloseTaskPanel extends TaskDialogPanel {
 
     @Override
     public void commit() {
-        String taskFullBranchName = gitflowState.getTaskBranch(myTask.getId());
-
-        // test if current task is a gitflow task
-        if (taskFullBranchName != null) {
-            String taskBranchName = gitflowBranchUtil.stripFullBranchName(taskFullBranchName);
+        if (finishableBranchName != null) {
+            String taskBranchName = gitflowBranchUtil.stripFullBranchName(finishableBranchName);
 
             if (finishFeatureCheckbox.isSelected()) {
                 FinishFeatureAction action = new FinishFeatureAction(myRepo);
