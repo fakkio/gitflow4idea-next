@@ -1,5 +1,6 @@
 package gitflow.ui;
 
+import com.intellij.ide.util.PropertiesComponent;
 import com.intellij.openapi.application.ApplicationManager;
 import com.intellij.openapi.util.Disposer;
 import com.intellij.openapi.util.io.FileUtil;
@@ -20,6 +21,7 @@ import gitflow.GitflowState;
 
 import javax.swing.JCheckBox;
 import javax.swing.JComponent;
+import javax.swing.JTextField;
 import java.io.File;
 import java.lang.reflect.Proxy;
 import java.nio.charset.StandardCharsets;
@@ -37,6 +39,8 @@ import java.util.concurrent.TimeUnit;
 public class GitflowCloseTaskPanelTest extends BasePlatformTestCase {
 
     private static final String TASK_ID = "PROJ-1";
+    private static final String CUSTOM_MESSAGE_OPTION = "HOTFIX_customHotfixCommitMessage_text";
+    private static final String DONT_TAG_OPTION = "HOTFIX_dontTag_active";
 
     private final List<String> gitflowCommands = Collections.synchronizedList(new ArrayList<>());
     private volatile GitCommandResult gitflowResult = new GitCommandResult(false, 0, List.of(), List.of());
@@ -75,6 +79,8 @@ public class GitflowCloseTaskPanelTest extends BasePlatformTestCase {
     @Override
     protected void tearDown() throws Exception {
         try {
+            PropertiesComponent.getInstance(getProject()).unsetValue(CUSTOM_MESSAGE_OPTION);
+            PropertiesComponent.getInstance(getProject()).unsetValue(DONT_TAG_OPTION);
             Disposer.dispose(repo);
             FileUtil.delete(root);
         } catch (Throwable e) {
@@ -154,6 +160,33 @@ public class GitflowCloseTaskPanelTest extends BasePlatformTestCase {
         assertEquals(List.of(), gitflowCommands);
     }
 
+    // Also the case of a branch name edited in Open Task: it is not the one suggested from the task
+    public void testPrefillsTheTagMessageWithTheNameOfTheLinkedHotfix() throws Exception {
+        linkTaskTo("hotfix/qa-hotfix");
+        createBranch("hotfix/qa-hotfix");
+
+        assertEquals("Tagging hotfix qa-hotfix", tagMessageField(closeTaskPanel()).getText());
+    }
+
+    public void testLeavesACustomTagMessageWithoutTheNameAsItIs() throws Exception {
+        PropertiesComponent.getInstance(getProject()).setValue(CUSTOM_MESSAGE_OPTION, "A custom message");
+        linkTaskTo("hotfix/qa-hotfix");
+        createBranch("hotfix/qa-hotfix");
+
+        assertEquals("A custom message", tagMessageField(closeTaskPanel()).getText());
+    }
+
+    public void testLeavesTheTagMessageEmptyAndDisabledWhenHotfixesAreNotTagged() throws Exception {
+        PropertiesComponent.getInstance(getProject()).setValue(DONT_TAG_OPTION, true);
+        linkTaskTo("hotfix/qa-hotfix");
+        createBranch("hotfix/qa-hotfix");
+
+        JTextField field = tagMessageField(closeTaskPanel());
+
+        assertEquals("", field.getText());
+        assertFalse(field.isEnabled());
+    }
+
     private void assertOffersToFinishAgainAfter(GitCommandResult finishResult) throws Exception {
         gitflowResult = finishResult;
         linkTaskTo("feature/one");
@@ -199,6 +232,12 @@ public class GitflowCloseTaskPanelTest extends BasePlatformTestCase {
             }
         }
         return offered;
+    }
+
+    private static JTextField tagMessageField(GitflowCloseTaskPanel panel) {
+        List<JTextField> fields = UIUtil.findComponentsOfType(panel.getPanel(), JTextField.class);
+        assertEquals(1, fields.size());
+        return fields.get(0);
     }
 
     private static void confirmWithTicked(GitflowCloseTaskPanel panel, String option) {

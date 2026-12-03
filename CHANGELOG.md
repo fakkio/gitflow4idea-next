@@ -12,6 +12,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Require a branch name to start a feature, hotfix or bugfix from the Open Task dialog, and suggest one from the task name when the task comes from no issue tracker.
 - Stop logging the `ActionUpdateThread.OLD_EDT` deprecation error in older IDEs such as IntelliJ IDEA 2024.2, when the actions to initialize a repository are shown (#12).
 - Offer no Gitflow option in the Close Task dialog when the branch linked to the task no longer exists locally, instead of a finish that fails (#22).
+- Use the name of the linked hotfix branch in the tag message prefilled in the Close Task dialog, instead of a name suggested from the task, which could be empty (#23).
 - Separate the git-flow error from the text that follows it in the error notifications.
 
 ## [0.9.8] - 2026-11-25

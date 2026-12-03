@@ -3,10 +3,7 @@ package gitflow.ui;
 import com.intellij.openapi.application.ApplicationManager;
 import com.intellij.openapi.components.ServiceManager;
 import com.intellij.openapi.project.Project;
-import com.intellij.openapi.vcs.VcsTaskHandler;
 import com.intellij.tasks.Task;
-import com.intellij.tasks.TaskManager;
-import com.intellij.tasks.impl.TaskManagerImpl;
 import com.intellij.tasks.ui.TaskDialogPanel;
 import git4idea.repo.GitRepository;
 import gitflow.GitflowBranchUtil;
@@ -35,9 +32,6 @@ public class GitflowCloseTaskPanel extends TaskDialogPanel {
     private Task myTask;
     private GitRepository myRepo;
     private GitflowBranchUtil gitflowBranchUtil;
-    private TaskManagerImpl myTaskManager;
-    private VcsTaskHandler myVcsTaskHandler;
-    private String tagMessage;
 
     final private GitflowState gitflowState;
 
@@ -54,31 +48,15 @@ public class GitflowCloseTaskPanel extends TaskDialogPanel {
         finishableBranchName = findFinishableBranch();
 
         gitflowBranchUtil = GitflowBranchUtilManager.getBranchUtil(myRepo);
-        myTaskManager = (TaskManagerImpl) TaskManager.getManager(project);
-        VcsTaskHandler[] vcsTaskHAndlers = VcsTaskHandler.getAllHandlers(project);
-        if (vcsTaskHAndlers.length > 0){
-            //todo handle case of multiple vcs handlers
-            myVcsTaskHandler = vcsTaskHAndlers[0];
-        }
 
-
-        String branchName = myVcsTaskHandler != null
-                ? myVcsTaskHandler.cleanUpBranchName(myTaskManager.constructDefaultBranchName(task))
-                : myTaskManager.suggestBranchName(task);
-        
         if (GitflowConfigurable.isOptionActive(project, "HOTFIX_dontTag")) {
-            tagMessage="";
             tagMessageTextField.setEnabled(false);
             tagMessageTextField.setToolTipText("Hotfix tagging is disabled in Gitflow options");
-
         }
-        else{
-            tagMessage = GitflowConfigurable.getOptionTextString(project, "HOTFIX_customHotfixCommitMessage").replace("%name%", branchName);
-            tagMessageTextField.setToolTipText(null);
+        else if (finishableBranchName != null && gitflowBranchUtil.isBranchHotfix(finishableBranchName)) {
+            String hotfixName = gitflowBranchUtil.stripFullBranchName(finishableBranchName);
+            tagMessageTextField.setText(GitflowConfigurable.getOptionTextString(project, "HOTFIX_customHotfixCommitMessage").replace("%name%", hotfixName));
         }
-
-        tagMessageTextField.setText(tagMessage);
-
     }
 
     // The link outlives its branch, which may have been finished or deleted since
