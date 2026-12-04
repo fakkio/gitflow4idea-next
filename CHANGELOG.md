@@ -16,6 +16,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Keep the links between tasks and Gitflow branches separate in each project, so that linking a task no longer affects a task with the same id in another project. Links made by earlier versions are still used where a project has none of its own (#28).
 - Separate the git-flow error from the text that follows it in the error notifications.
 - Open the Gitflow popup again with the "Gitflow Operations Popup..." action, which did nothing; with git-flow missing or not supported it shows the same dialog as a click on the status bar widget, and in a project without a Git repository it warns that the Gitflow actions need one (#24).
+- Open this plugin's page on the supported git-flow versions from the "More information" button of the "Unsupported Git Flow version" dialog, instead of the page of the plugin it was forked from.
 
 ## [0.9.8] - 2026-11-25
 
