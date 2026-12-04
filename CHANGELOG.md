@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.9.9] - 2026-12-04
+
 ### Fixed
 - Load the plugin in IDEs without the Issue Trackers plugin, such as IntelliJ IDEA, Rider and CLion 2026.3: only the Gitflow options in the Open Task and Close Task dialogs need it, and it may have to be installed separately (#21).
 - Require a branch name to start a feature, hotfix or bugfix from the Open Task dialog, and suggest one from the task name when the task comes from no issue tracker.
@@ -68,7 +70,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Fork Git Flow Integration Plus and rename it to Git Flow Integration Next.
 - Replace the internal and removed platform APIs the plugin was using.
 
-[Unreleased]: https://github.com/fakkio/gitflow4idea-next/compare/v0.9.8...HEAD
+[Unreleased]: https://github.com/fakkio/gitflow4idea-next/compare/v0.9.9...HEAD
+[0.9.9]: https://github.com/fakkio/gitflow4idea-next/compare/v0.9.8...v0.9.9
 [0.9.8]: https://github.com/fakkio/gitflow4idea-next/compare/v0.9.6...v0.9.8
 [0.9.6]: https://github.com/fakkio/gitflow4idea-next/compare/v0.9.5...v0.9.6
 [0.9.5]: https://github.com/fakkio/gitflow4idea-next/compare/v0.9.4...v0.9.5
