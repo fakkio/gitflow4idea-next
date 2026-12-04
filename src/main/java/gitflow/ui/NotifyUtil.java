@@ -18,6 +18,10 @@ public class NotifyUtil
         notify(NotificationType.INFORMATION, BALLOON_NOTIFICATION, project, title, message);
     }
 
+    public static void notifyWarning(Project project, String title, String message) {
+        notify(NotificationType.WARNING, BALLOON_NOTIFICATION, project, title, message);
+    }
+
 	public static void notifyInfo(Project project, String title, String message) {
 		notify(NotificationType.INFORMATION, TOOLWINDOW_NOTIFICATION, project, title, message);
 	}

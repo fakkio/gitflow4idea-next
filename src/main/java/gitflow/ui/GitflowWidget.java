@@ -169,10 +169,12 @@ public class GitflowWidget extends GitBranchWidget implements GitRepositoryChang
 
     /**
      * Hands the action popup to {@code show}, or tells the user why there is none: with an unsupported
-     * or missing git-flow, a dialog is shown instead. Without a Git repository nothing is shown.
+     * or missing git-flow, a dialog is shown instead; without a Git repository, a warning.
      */
     void showPopup(@NotNull Consumer<JBPopup> show) {
         if (GitBranchUtil.getCurrentRepository(project) == null) {
+            NotifyUtil.notifyWarning(project, "Gitflow",
+                    "This project has no Git repository: the Gitflow actions need one.");
             return;
         }
         if (!getIsSupportedVersion()) {

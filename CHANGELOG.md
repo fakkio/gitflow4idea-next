@@ -15,7 +15,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Use the name of the linked hotfix branch in the tag message prefilled in the Close Task dialog, instead of a name suggested from the task, which could be empty (#23).
 - Keep the links between tasks and Gitflow branches separate in each project, so that linking a task no longer affects a task with the same id in another project. Links made by earlier versions are still used where a project has none of its own (#28).
 - Separate the git-flow error from the text that follows it in the error notifications.
-- Open the Gitflow popup again with the "Gitflow Operations Popup..." action, which did nothing; with git-flow missing or not supported it shows the same dialog as a click on the status bar widget (#24).
+- Open the Gitflow popup again with the "Gitflow Operations Popup..." action, which did nothing; with git-flow missing or not supported it shows the same dialog as a click on the status bar widget, and in a project without a Git repository it warns that the Gitflow actions need one (#24).
 
 ## [0.9.8] - 2026-11-25
 
