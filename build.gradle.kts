@@ -15,7 +15,7 @@ repositories {
 }
 
 group = "com.github.fakkio"
-version = "0.9.8"
+version = "0.9.9"
 
 // Platform to compile against. Pass -PplatformLocalPath=<IDE install dir> to reuse a
 // locally installed IDE instead of downloading one.
@@ -157,6 +157,19 @@ intellijPlatform {
             <p>Source code and issue tracker: <a href="https://github.com/fakkio/gitflow4idea-next">github.com/fakkio/gitflow4idea-next</a></p>
         """
         changeNotes = """
+            <H2>Changelog for 0.9.9</H2>
+            <ul>
+              <li>Load the plugin in IDEs without the Issue Trackers plugin, such as IntelliJ IDEA, Rider and CLion 2026.3: only the Gitflow options in the Open Task and Close Task dialogs need it, and it may have to be installed separately #21</li>
+              <li>Require a branch name to start a feature, hotfix or bugfix from the Open Task dialog, and suggest one from the task name when the task comes from no issue tracker</li>
+              <li>Stop logging the ActionUpdateThread.OLD_EDT deprecation error in older IDEs such as IntelliJ IDEA 2024.2, when the actions to initialize a repository are shown #12</li>
+              <li>Offer no Gitflow option in the Close Task dialog when the branch linked to the task no longer exists locally, instead of a finish that fails #22</li>
+              <li>Use the name of the linked hotfix branch in the tag message prefilled in the Close Task dialog, instead of a name suggested from the task, which could be empty #23</li>
+              <li>Keep the links between tasks and Gitflow branches separate in each project, so that linking a task no longer affects a task with the same id in another project. Links made by earlier versions are still used where a project has none of its own #28</li>
+              <li>Separate the git-flow error from the text that follows it in the error notifications</li>
+              <li>Open the Gitflow popup again with the "Gitflow Operations Popup..." action, which did nothing; with git-flow missing or not supported it shows the same dialog as a click on the status bar widget, and in a project without a Git repository it warns that the Gitflow actions need one #24</li>
+              <li>Open this plugin's page on the supported git-flow versions from the "More information" button of the "Unsupported Git Flow version" dialog, instead of the page of the plugin it was forked from</li>
+            </ul>
+
             <H2>Changelog for 0.9.8</H2>
             <ul>
               <li>Stop the IDE from freezing when the Gitflow status bar widget refreshes: the git config is now read in the background, and once instead of twice #17</li>
