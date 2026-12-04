@@ -27,7 +27,6 @@ import com.intellij.openapi.ui.MessageDialogBuilder;
 import com.intellij.openapi.ui.Messages;
 import com.intellij.openapi.ui.popup.JBPopup;
 import com.intellij.openapi.ui.popup.JBPopupFactory;
-import com.intellij.openapi.ui.popup.ListPopup;
 import com.intellij.openapi.vfs.VirtualFile;
 import com.intellij.openapi.wm.IdeFocusManager;
 import com.intellij.openapi.wm.StatusBar;
@@ -75,7 +74,7 @@ public class GitflowWidget extends GitBranchWidget implements GitRepositoryChang
     public GitflowWidget(@NotNull Project project) {
         super(project);
         this.project = project;
-        project.getMessageBus().connect().subscribe(GitRepository.GIT_REPO_CHANGE, this);
+        project.getMessageBus().connect(this).subscribe(GitRepository.GIT_REPO_CHANGE, this);
     }
 
     @Override
@@ -133,7 +132,7 @@ public class GitflowWidget extends GitBranchWidget implements GitRepositoryChang
 
         DataContext dataContext = DataManager.getInstance().getDataContext(focusOwner);
         GitRepository repo = GitBranchUtil.guessRepositoryForOperation(project, dataContext);
-        if (repo == null) {
+        if (repo == null || popupGroup == null) {
             return null;
         }
 
@@ -161,30 +160,45 @@ public class GitflowWidget extends GitBranchWidget implements GitRepositoryChang
     @NotNull
     @Override
     public Consumer<MouseEvent> getClickConsumer() {
-        return mouseEvent -> {
-            if (getIsSupportedVersion()) {
-                final JBPopup popup = getPopup();
-                if (popup == null) return;
-                final Dimension dimension = popup.getContent().getPreferredSize();
-                final Point at = new Point(0, -dimension.height);
-                popup.show(new RelativePoint(mouseEvent.getComponent(), at));
-            } else {
-                MessageDialogBuilder.YesNo builder = MessageDialogBuilder.yesNo(
-                        "Unsupported Git Flow version",
-                        "The Git Flow CLI version installed isn't supported.\n\n" +
-                        "Supported implementations:\n" +
-                        "• git-flow (AVH Edition)\n" +
-                        "• git-flow-next\n" +
-                        "• gitflow-cjs\n\n" +
-                        "Please install one of the above.")
-                        .yesText("More information (open browser)")
-                        .noText("Close");
-                if (builder.ask(getProject())) {
-                    BrowserUtil.browse("https://github.com/RubinCarter/gitflow4idea-plus/blob/develop/GITFLOW_VERSION.md");
-                }
-            }
-        };
+        return mouseEvent -> showPopup(popup -> {
+            final Dimension dimension = popup.getContent().getPreferredSize();
+            final Point at = new Point(0, -dimension.height);
+            popup.show(new RelativePoint(mouseEvent.getComponent(), at));
+        });
+    }
 
+    /**
+     * Hands the action popup to {@code show}, or tells the user why there is none: with an unsupported
+     * or missing git-flow, a dialog is shown instead. Without a Git repository nothing is shown.
+     */
+    void showPopup(@NotNull Consumer<JBPopup> show) {
+        if (GitBranchUtil.getCurrentRepository(project) == null) {
+            return;
+        }
+        if (!getIsSupportedVersion()) {
+            showUnsupportedVersionDialog();
+            return;
+        }
+        JBPopup popup = getPopup();
+        if (popup != null) {
+            show.consume(popup);
+        }
+    }
+
+    private void showUnsupportedVersionDialog() {
+        MessageDialogBuilder.YesNo builder = MessageDialogBuilder.yesNo(
+                "Unsupported Git Flow version",
+                "The Git Flow CLI version installed isn't supported.\n\n" +
+                "Supported implementations:\n" +
+                "• git-flow (AVH Edition)\n" +
+                "• git-flow-next\n" +
+                "• gitflow-cjs\n\n" +
+                "Please install one of the above.")
+                .yesText("More information (open browser)")
+                .noText("Close");
+        if (builder.ask(getProject())) {
+            BrowserUtil.browse("https://github.com/RubinCarter/gitflow4idea-plus/blob/develop/GITFLOW_VERSION.md");
+        }
     }
 
     /**
@@ -303,9 +317,7 @@ public class GitflowWidget extends GitBranchWidget implements GitRepositoryChang
      */
     public void showPopupInCenterOf(@NotNull JFrame frame) {
         update();
-        ListPopup popupStep = getPopupStep();
-        if (popupStep != null)
-            popupStep.showInCenterOf(frame);
+        showPopup(popup -> popup.showInCenterOf(frame));
     }
 
     @NotNull
