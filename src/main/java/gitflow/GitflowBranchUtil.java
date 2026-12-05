@@ -197,6 +197,18 @@ public class GitflowBranchUtil {
         return remoteBranchNames;
     }
 
+    /** The names of the branches on the {@code origin} remote, without the {@code origin/} prefix. */
+    public List<String> getOriginBranchNames() {
+        List<String> names = new ArrayList<>();
+        for (GitRemoteBranch branch : remoteBranches) {
+            String name = branch.getNameForRemoteOperations();
+            if (GitRemote.ORIGIN.equals(branch.getRemote().getName()) && !"HEAD".equals(name)) {
+                names.add(name);
+            }
+        }
+        return names;
+    }
+
     public ArrayList<String> getLocalBranchNames() {
         return localBranchNames;
     }

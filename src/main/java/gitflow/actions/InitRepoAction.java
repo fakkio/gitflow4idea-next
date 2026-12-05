@@ -50,7 +50,8 @@ public class InitRepoAction extends GitflowAction {
     public void actionPerformed(AnActionEvent e) {
         super.actionPerformed(e);
 
-        GitflowInitOptionsDialog optionsDialog = new GitflowInitOptionsDialog(myProject, branchUtil.getLocalBranchNames());
+        GitflowInitOptionsDialog optionsDialog = new GitflowInitOptionsDialog(myProject,
+                branchUtil.getLocalBranchNames(), branchUtil.getOriginBranchNames());
         optionsDialog.show();
 
         if(optionsDialog.isOK()) {

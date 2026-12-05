@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Fixed
+- Offer only existing branches, local or on `origin`, as the production branch when initializing a repository that has branches with a custom configuration, so that git-flow no longer fails with "Local branch does not exist"; a branch only on `origin` is shown as `<name> (origin)` and created locally from it. In a repository with no branches yet, any name can still be typed (#13).
 - Say "Git Flow Not Found" in the status bar widget when git-flow cannot be run, and explain it in the dialog its click opens, instead of reporting an IDE internal error every time the repository changes (#29).
 - Stop the IDE from doing more work on every switch between editor tabs the longer it runs: each opening of the Gitflow menu or popup left a listener behind (#27).
 
