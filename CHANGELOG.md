@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 - Say "Git Flow Not Found" in the status bar widget when git-flow cannot be run, and explain it in the dialog its click opens, instead of reporting an IDE internal error every time the repository changes (#29).
+- Stop the IDE from doing more work on every switch between editor tabs the longer it runs: each opening of the Gitflow menu or popup left a listener behind (#27).
 
 ## [0.9.9] - 2026-12-04
 

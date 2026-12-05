@@ -3,30 +3,24 @@ package gitflow.actions;
 import com.intellij.dvcs.ui.BranchActionGroup;
 import com.intellij.dvcs.ui.PopupElementWithAdditionalInfo;
 import com.intellij.openapi.actionSystem.*;
-import com.intellij.openapi.fileEditor.FileEditorManagerEvent;
-import com.intellij.openapi.fileEditor.FileEditorManagerListener;
-import com.intellij.openapi.project.Project;
-import git4idea.branch.GitBranchUtil;
 import git4idea.repo.GitRepository;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
-import javax.swing.*;
 import java.util.ArrayList;
-import java.util.Iterator;
 
-class RepoActions extends BranchActionGroup implements PopupElementWithAdditionalInfo, FileEditorManagerListener {
-    Project myProject;
+class RepoActions extends BranchActionGroup implements PopupElementWithAdditionalInfo {
     GitRepository myRepo;
 
-    RepoActions(@NotNull Project project, @NotNull GitRepository repo) {
-        myProject = project;
+    /**
+     * @param current whether {@code repo} is the current repository: it is marked as favorite
+     */
+    RepoActions(@NotNull GitRepository repo, boolean current) {
         myRepo = repo;
 
         String repoName = repo.getRoot().getPresentableName();
         getTemplatePresentation().setText(repoName, false); // no mnemonics
-        this.updateFavoriteIcon();
-        project.getMessageBus().connect().subscribe(FileEditorManagerListener.FILE_EDITOR_MANAGER, this);
+        setFavorite(current); // only a flag and an icon layer: safe on any thread
     }
 
     public ArrayList<AnAction> getRepoActions(boolean includeAdvanced){
@@ -111,17 +105,4 @@ class RepoActions extends BranchActionGroup implements PopupElementWithAdditiona
     public String getInfoText() {
         return "what's this";
     }
-
-    public void updateFavoriteIcon(){
-        SwingUtilities.invokeLater(() -> {
-            boolean isFavorite = GitBranchUtil.getCurrentRepository(myProject) == myRepo;
-            setFavorite(isFavorite);
-        });
-    }
-
-    @Override
-    public void selectionChanged(@NotNull FileEditorManagerEvent event) {
-        this.updateFavoriteIcon();
-    }
 }
-

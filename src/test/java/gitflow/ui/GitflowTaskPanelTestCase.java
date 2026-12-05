@@ -3,13 +3,18 @@ package gitflow.ui;
 import com.intellij.openapi.application.ApplicationManager;
 import com.intellij.openapi.util.Disposer;
 import com.intellij.openapi.util.io.FileUtil;
+import com.intellij.openapi.vcs.ProjectLevelVcsManager;
+import com.intellij.openapi.vcs.VcsDirectoryMapping;
 import com.intellij.openapi.vfs.LocalFileSystem;
 import com.intellij.openapi.vfs.VirtualFile;
+import com.intellij.testFramework.PlatformTestUtil;
 import com.intellij.testFramework.ServiceContainerUtil;
 import com.intellij.testFramework.fixtures.BasePlatformTestCase;
+import git4idea.GitVcs;
 import git4idea.commands.GitCommandResult;
 import git4idea.repo.GitRepository;
 import git4idea.repo.GitRepositoryImpl;
+import git4idea.repo.GitRepositoryManager;
 import gitflow.Gitflow;
 import gitflow.GitflowBranchUtilManager;
 import gitflow.GitflowProjectState;
@@ -83,6 +88,18 @@ public abstract class GitflowTaskPanelTestCase extends BasePlatformTestCase {
         }
     }
 
+    // Repositories reach the project's GitRepositoryManager only through the VCS mappings
+    protected void mapGit(File... roots) {
+        List<VcsDirectoryMapping> mappings = new ArrayList<>();
+        for (File mapped : roots) {
+            mappings.add(new VcsDirectoryMapping(mapped.getPath(), GitVcs.NAME));
+        }
+        ProjectLevelVcsManager.getInstance(getProject()).setDirectoryMappings(mappings);
+        // The mapping is applied in the background
+        PlatformTestUtil.waitWithEventsDispatching("Git is not mapped",
+                () -> GitRepositoryManager.getInstance(getProject()).getRepositories().size() == roots.length, 30);
+    }
+
     protected void createBranch(String branch) throws Exception {
         git("branch", branch, "develop");
         updateRepo();
@@ -120,9 +137,13 @@ public abstract class GitflowTaskPanelTestCase extends BasePlatformTestCase {
     }
 
     protected void git(String... arguments) throws Exception {
+        gitIn(root, arguments);
+    }
+
+    protected static void gitIn(File directory, String... arguments) throws Exception {
         List<String> command = new ArrayList<>(List.of("git"));
         command.addAll(Arrays.asList(arguments));
-        Process process = new ProcessBuilder(command).directory(root).redirectErrorStream(true).start();
+        Process process = new ProcessBuilder(command).directory(directory).redirectErrorStream(true).start();
         String output = new String(process.getInputStream().readAllBytes(), StandardCharsets.UTF_8);
         assertEquals(output, 0, process.waitFor());
     }

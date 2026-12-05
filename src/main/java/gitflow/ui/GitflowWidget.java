@@ -66,7 +66,6 @@ public class GitflowWidget extends GitBranchWidget implements GitRepositoryChang
     private volatile String myText = "";
     private volatile String myTooltip = "";
 
-    private GitflowPopupGroup popupGroup;
     private final Project project;
     private final AtomicBoolean refreshRunning = new AtomicBoolean();
     private final AtomicBoolean refreshRequested = new AtomicBoolean();
@@ -132,10 +131,12 @@ public class GitflowWidget extends GitBranchWidget implements GitRepositoryChang
 
         DataContext dataContext = DataManager.getInstance().getDataContext(focusOwner);
         GitRepository repo = GitBranchUtil.guessRepositoryForOperation(project, dataContext);
-        if (repo == null || popupGroup == null) {
+        if (repo == null) {
             return null;
         }
 
+        // Built at each opening, not at the last refresh. No advanced features in the status-bar widget.
+        GitflowPopupGroup popupGroup = new GitflowPopupGroup(project, false, repo);
         return JBPopupFactory.getInstance().createActionGroupPopup("Gitflow Actions", popupGroup.getActionGroup(), dataContext,
                 JBPopupFactory.ActionSelectionAid.MNEMONICS, false, null, -1, null, null);
     }
@@ -260,10 +261,6 @@ public class GitflowWidget extends GitBranchWidget implements GitRepositoryChang
             emptyTextAndTooltip();
             return;
         }
-
-
-        //No advanced features in the status-bar widget
-        popupGroup = new GitflowPopupGroup(project, false);
 
         GitflowBranchUtil gitflowBranchUtil = GitflowBranchUtilManager.getBranchUtil(repo);
         if (gitflowBranchUtil == null) { // not loaded yet: the background refresh will update the widget

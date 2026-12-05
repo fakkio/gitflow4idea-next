@@ -9,10 +9,7 @@ import com.intellij.openapi.ui.TestDialogManager;
 import com.intellij.openapi.ui.popup.JBPopup;
 import com.intellij.openapi.util.Disposer;
 import com.intellij.openapi.vcs.ProjectLevelVcsManager;
-import com.intellij.openapi.vcs.VcsDirectoryMapping;
 import com.intellij.testFramework.PlatformTestUtil;
-import git4idea.GitVcs;
-import git4idea.repo.GitRepositoryManager;
 import gitflow.GitflowVersionTester;
 import org.jetbrains.annotations.NotNull;
 
@@ -55,7 +52,7 @@ public class GitflowWidgetTest extends GitflowTaskPanelTestCase {
     }
 
     public void testShowsTheNotFoundDialogInsteadOfThePopupWhenGitflowIsMissing() {
-        mapGit();
+        mapGit(root);
         gitflowIsMissing();
         GitflowVersionTester.forProject(getProject()).init();
 
@@ -68,7 +65,7 @@ public class GitflowWidgetTest extends GitflowTaskPanelTestCase {
     }
 
     public void testShowsTheUnsupportedVersionDialogInsteadOfThePopupForAnUnsupportedGitflow() {
-        mapGit();
+        mapGit(root);
         gitflowVersionIs("0.4.1");
         GitflowVersionTester.forProject(getProject()).init();
 
@@ -120,14 +117,5 @@ public class GitflowWidgetTest extends GitflowTaskPanelTestCase {
         GitflowWidget widget = new GitflowWidget(getProject());
         Disposer.register(getTestRootDisposable(), widget);
         return widget;
-    }
-
-    // The widget takes the repository of the project, so git must be mapped in it
-    private void mapGit() {
-        ProjectLevelVcsManager.getInstance(getProject())
-                .setDirectoryMappings(List.of(new VcsDirectoryMapping(root.getPath(), GitVcs.NAME)));
-        // The mapping is applied in the background
-        PlatformTestUtil.waitWithEventsDispatching("Git is not mapped",
-                () -> !GitRepositoryManager.getInstance(getProject()).getRepositories().isEmpty(), 30);
     }
 }
