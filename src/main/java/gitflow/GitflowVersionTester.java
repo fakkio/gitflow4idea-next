@@ -1,54 +1,43 @@
 package gitflow;
 
 import com.intellij.openapi.application.ApplicationManager;
-import com.intellij.openapi.components.ServiceManager;
 import com.intellij.openapi.diagnostic.Logger;
+import com.intellij.openapi.progress.ProcessCanceledException;
 import com.intellij.openapi.project.Project;
-import com.intellij.openapi.util.Disposer;
+import com.intellij.openapi.vcs.VcsException;
 import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
-//import javax.annotation.Nullable;
 import java.util.Locale;
-import java.util.Map;
-import java.util.concurrent.ConcurrentHashMap;
 
-public class GitflowVersionTester {
+/**
+ * Checks which {@code git-flow} the project runs. The check has three outcomes: not run yet,
+ * git-flow missing (the {@code git flow version} command failed), and a version read.
+ */
+public final class GitflowVersionTester {
 
 	private static final Logger logger = Logger.getInstance(GitflowVersionTester.class);
 
-	private static final Map<Project, GitflowVersionTester> testers = new ConcurrentHashMap<>();
-
 	public static GitflowVersionTester forProject(@NotNull Project project) {
-		return testers.computeIfAbsent(
-			project,
-			p -> {
-				if(!p.isDisposed()) {
-					Disposer.register(p, () -> testers.remove(p));
-				}
-				return new GitflowVersionTester(ApplicationManager.getApplication().getService(Gitflow.class), p);
-			}
-		);
+		return project.getService(GitflowVersionTester.class);
 	}
 
-	@NotNull private final Gitflow gitflow;
 	@NotNull private final Project project;
 
-	private String version = null;
+	private volatile String version = null;
+	private volatile boolean missing = false;
 
-	private GitflowVersionTester(@NotNull Gitflow gitflow, @NotNull Project project) {
-		this.gitflow = gitflow;
+	public GitflowVersionTester(@NotNull Project project) {
 		this.project = project;
 	}
 
 	/**
-	 * <p>Returns the installed {@code git-flow} version. The version
-	 * is loaded on the first call to this method and is determined
-	 * by looking at the output of a {@code git flow version} command.</p>
-	 * <p>If the command fails, {@code null} is returned.</p>
+	 * Returns the installed {@code git-flow} version, as the output of the last
+	 * {@code git flow version} command that succeeded.
 	 *
-	 * @return the {@code git flow} version, or {@code null}
+	 * @return the {@code git flow} version, or {@code null} if none has been read
 	 */
-//	@Nullable
+	@Nullable
 	public String getVersion() {
 		return version;
 	}
@@ -61,6 +50,7 @@ public class GitflowVersionTester {
 	 * @return true if the installed git flow CLI is a supported version.
 	 */
 	public boolean isSupportedVersion() {
+		String version = this.version;
 		if (version == null) {
 			return false;
 		}
@@ -73,19 +63,36 @@ public class GitflowVersionTester {
 			|| normalized.contains("cjs");
 	}
 
+	/**
+	 * Runs {@code git flow version}. Runs git: never call it on the EDT.
+	 */
 	public void init(){
-		String returnedVersion = null;
+		Gitflow gitflow = ApplicationManager.getApplication().getService(Gitflow.class);
 		try {
-			returnedVersion = gitflow.version(project).getOutputOrThrow();
+			String returnedVersion = gitflow.version(project).getOutputOrThrow();
 			logger.info("git flow version: " + returnedVersion);
-		} catch (Exception e) {
-			logger.error("Could not determine git flow version", e);
-		}
-		if (returnedVersion != null){
+			missing = false;
 			version = returnedVersion;
+		} catch (VcsException e) {
+			// An expected condition when git-flow is not installed: not an IDE internal error
+			logger.info("git flow version failed, git-flow is missing: " + e.getMessage());
+			version = null;
+			missing = true;
+		} catch (ProcessCanceledException e) {
+			throw e;
+		} catch (RuntimeException e) {
+			// Left as not run: the next repository change checks again, so warn instead of an internal error
+			logger.warn("Could not run git flow version", e);
 		}
 	}
-	
+
+	/**
+	 * Returns true if the last check could not run git-flow.
+	 */
+	public boolean isMissing() {
+		return missing;
+	}
+
 	public boolean hasVersionBeenTested(){
 		return version != null;
 	}

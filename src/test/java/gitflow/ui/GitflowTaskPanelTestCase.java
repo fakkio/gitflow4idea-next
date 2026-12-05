@@ -14,6 +14,7 @@ import gitflow.Gitflow;
 import gitflow.GitflowBranchUtilManager;
 import gitflow.GitflowProjectState;
 import gitflow.GitflowState;
+import gitflow.GitflowVersionTester;
 
 import java.io.File;
 import java.lang.reflect.Proxy;
@@ -29,7 +30,7 @@ import java.util.concurrent.TimeUnit;
 /**
  * Runs against a real git repository, with the git-flow commands recorded instead of run.
  */
-abstract class GitflowTaskPanelTestCase extends BasePlatformTestCase {
+public abstract class GitflowTaskPanelTestCase extends BasePlatformTestCase {
 
     protected final List<String> gitflowCommands = Collections.synchronizedList(new ArrayList<>());
     protected volatile GitCommandResult gitflowResult = new GitCommandResult(false, 0, List.of(), List.of());
@@ -65,6 +66,9 @@ abstract class GitflowTaskPanelTestCase extends BasePlatformTestCase {
                 new GitflowState(), getTestRootDisposable());
         ServiceContainerUtil.replaceService(getProject(), GitflowProjectState.class,
                 new GitflowProjectState(), getTestRootDisposable());
+        // The light project outlives the test: start every test with no git-flow version checked
+        ServiceContainerUtil.replaceService(getProject(), GitflowVersionTester.class,
+                new GitflowVersionTester(getProject()), getTestRootDisposable());
     }
 
     @Override
@@ -103,6 +107,16 @@ abstract class GitflowTaskPanelTestCase extends BasePlatformTestCase {
                     gitflowCommands.add(method.getName() + " " + args[1]);
                     return gitflowResult;
                 });
+    }
+
+    // What git answers to `git flow version` when git-flow is not installed
+    protected void gitflowIsMissing() {
+        gitflowResult = new GitCommandResult(false, 1,
+                List.of("git: 'flow' is not a git command. See 'git --help'."), List.of());
+    }
+
+    protected void gitflowVersionIs(String version) {
+        gitflowResult = new GitCommandResult(false, 0, List.of(), List.of(version));
     }
 
     protected void git(String... arguments) throws Exception {

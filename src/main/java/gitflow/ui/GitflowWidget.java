@@ -143,6 +143,9 @@ public class GitflowWidget extends GitBranchWidget implements GitRepositoryChang
     @NotNull
     @Override
     public String getSelectedValue() {
+        if (GitflowVersionTester.forProject(project).isMissing()) {
+            return "Git Flow Not Found";
+        }
         if (getHasVersionBeenTested() && !getIsSupportedVersion()) {
             return "Unsupported Git Flow Version";
         }
@@ -178,7 +181,7 @@ public class GitflowWidget extends GitBranchWidget implements GitRepositoryChang
             return;
         }
         if (!getIsSupportedVersion()) {
-            showUnsupportedVersionDialog();
+            showGitflowUnavailableDialog();
             return;
         }
         JBPopup popup = getPopup();
@@ -187,10 +190,12 @@ public class GitflowWidget extends GitBranchWidget implements GitRepositoryChang
         }
     }
 
-    private void showUnsupportedVersionDialog() {
+    private void showGitflowUnavailableDialog() {
+        boolean missing = GitflowVersionTester.forProject(project).isMissing();
         MessageDialogBuilder.YesNo builder = MessageDialogBuilder.yesNo(
-                "Unsupported Git Flow version",
-                "The Git Flow CLI version installed isn't supported.\n\n" +
+                missing ? "Git Flow not found" : "Unsupported Git Flow version",
+                (missing ? "The Git Flow CLI was not found.\n\n"
+                        : "The Git Flow CLI version installed isn't supported.\n\n") +
                 "Supported implementations:\n" +
                 "• git-flow (AVH Edition)\n" +
                 "• git-flow-next\n" +
@@ -350,9 +355,18 @@ public class GitflowWidget extends GitBranchWidget implements GitRepositoryChang
             final Runnable runnable = new Runnable() {
                 @Override
                 public void run() {
+                    if (project.isDisposed()) {
+                        return;
+                    }
                     VcsRoot[] vcsRoots = ProjectLevelVcsManager.getInstance(project).getAllVcsRoots();
                     if (vcsRoots.length > 0 && vcsRoots[0].getVcs() instanceof GitVcs) {
                         GitflowVersionTester.forProject(project).init();
+                        // show the outcome of the check without waiting for the next refresh
+                        ApplicationManager.getApplication().invokeLater(() -> {
+                            if (myStatusBar != null) {
+                                myStatusBar.updateWidget(ID());
+                            }
+                        }, project.getDisposed());
                     }
 
                 }
