@@ -262,8 +262,7 @@ public class GitflowWidget extends GitBranchWidget implements GitRepositoryChang
             return;
         }
 
-        FileEditor editor = FileEditorManager.getInstance(project).getSelectedEditor();
-        GitRepository repo = CurrentRepository.find(project, editor == null ? null : editor.getFile());
+        GitRepository repo = CurrentRepository.ofSelectedEditor(project);
         if (repo == null) { // the file is not under version control => display nothing
             emptyTextAndTooltip();
             return;

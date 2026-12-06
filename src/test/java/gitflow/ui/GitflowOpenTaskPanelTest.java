@@ -1,44 +1,22 @@
 package gitflow.ui;
 
 import com.intellij.openapi.application.ApplicationManager;
-import com.intellij.openapi.vcs.ProjectLevelVcsManager;
-import com.intellij.openapi.vcs.VcsDirectoryMapping;
 import com.intellij.tasks.impl.LocalTaskImpl;
-import com.intellij.testFramework.PlatformTestUtil;
-import com.intellij.util.ui.UIUtil;
-import git4idea.GitVcs;
-import git4idea.repo.GitRepositoryManager;
 import gitflow.GitflowProjectState;
 import gitflow.GitflowState;
 
-import javax.swing.JRadioButton;
-import javax.swing.JTextField;
 import java.util.List;
 
 public class GitflowOpenTaskPanelTest extends GitflowTaskPanelTestCase {
 
     private static final String TASK_ID = "LOCAL-00001";
 
-    @Override
-    protected void setUp() throws Exception {
-        super.setUp();
-        // The panel takes the repository of the project, so git must be mapped in it
-        ProjectLevelVcsManager.getInstance(getProject())
-                .setDirectoryMappings(List.of(new VcsDirectoryMapping(root.getPath(), GitVcs.NAME)));
-        // The mapping is applied in the background
-        PlatformTestUtil.waitWithEventsDispatching("Git is not mapped",
-                () -> !GitRepositoryManager.getInstance(getProject()).getRepositories().isEmpty(), 30);
-    }
+    // Git is mapped to no directory of the project: the panel works on the repository it is given
+    public void testStartsTheFeatureInTheRepositoryItIsGiven() {
+        startFeature("one");
 
-    @Override
-    protected void tearDown() throws Exception {
-        try {
-            ProjectLevelVcsManager.getInstance(getProject()).setDirectoryMappings(List.of());
-        } catch (Throwable e) {
-            addSuppressedException(e);
-        } finally {
-            super.tearDown();
-        }
+        assertEquals(List.of("startFeature one"), gitflowCommands);
+        assertEquals(List.of(repo), gitflowRepositories);
     }
 
     public void testLinksTheTaskInItsProjectOnly() {
@@ -50,18 +28,6 @@ public class GitflowOpenTaskPanelTest extends GitflowTaskPanelTestCase {
     }
 
     private void startFeature(String name) {
-        GitflowOpenTaskPanel panel = new GitflowOpenTaskPanel(getProject(), new LocalTaskImpl(TASK_ID, "Some task"), repo);
-        for (JRadioButton button : UIUtil.findComponentsOfType(panel.getPanel(), JRadioButton.class)) {
-            if (button.getText().equals("Start Feature")) {
-                button.setSelected(true);
-            }
-        }
-        for (JTextField field : UIUtil.findComponentsOfType(panel.getPanel(), JTextField.class)) {
-            if (field.isEnabled()) {
-                field.setText(name);
-            }
-        }
-        panel.commit();
-        PlatformTestUtil.waitForAllBackgroundActivityToCalmDown();
+        startFeature(new GitflowOpenTaskPanel(getProject(), new LocalTaskImpl(TASK_ID, "Some task"), repo), name);
     }
 }

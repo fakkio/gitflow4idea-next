@@ -9,7 +9,6 @@ import com.intellij.tasks.Task;
 import com.intellij.tasks.TaskManager;
 import com.intellij.tasks.impl.TaskManagerImpl;
 import com.intellij.tasks.ui.TaskDialogPanel;
-import git4idea.branch.GitBranchUtil;
 import git4idea.repo.GitRepository;
 import gitflow.BranchNameSlug;
 import gitflow.GitflowBranchUtil;
@@ -81,8 +80,6 @@ public class GitflowOpenTaskPanel extends TaskDialogPanel implements ItemListene
 
         String defaultBugfixBranch = gitflowConfigUtil.developBranch;
         bugfixBaseBranch.setModel(gitflowBranchUtil.createBranchComboModel(defaultBugfixBranch));
-
-        myRepo = GitBranchUtil.getCurrentRepository(project);
 
         String branchName = suggestBranchName(task);
 
