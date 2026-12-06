@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.9.10] - 2026-12-06
+
 ### Fixed
 - Offer only existing branches, local or on `origin`, as the production branch when initializing a repository that has branches with a custom configuration, so that git-flow no longer fails with "Local branch does not exist"; a branch only on `origin` is shown as `<name> (origin)` and created locally from it. In a repository with no branches yet, any name can still be typed (#13).
 - Say "Git Flow Not Found" in the status bar widget when git-flow cannot be run, and explain it in the dialog its click opens, instead of reporting an IDE internal error every time the repository changes (#29).
@@ -76,7 +78,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Fork Git Flow Integration Plus and rename it to Git Flow Integration Next.
 - Replace the internal and removed platform APIs the plugin was using.
 
-[Unreleased]: https://github.com/fakkio/gitflow4idea-next/compare/v0.9.9...HEAD
+[Unreleased]: https://github.com/fakkio/gitflow4idea-next/compare/v0.9.10...HEAD
+[0.9.10]: https://github.com/fakkio/gitflow4idea-next/compare/v0.9.9...v0.9.10
 [0.9.9]: https://github.com/fakkio/gitflow4idea-next/compare/v0.9.8...v0.9.9
 [0.9.8]: https://github.com/fakkio/gitflow4idea-next/compare/v0.9.6...v0.9.8
 [0.9.6]: https://github.com/fakkio/gitflow4idea-next/compare/v0.9.5...v0.9.6
