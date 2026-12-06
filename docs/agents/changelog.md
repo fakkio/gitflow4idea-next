@@ -44,4 +44,4 @@ Rename `## [Unreleased]` to `## [<version>] - <YYYY-MM-DD>` and open a fresh, em
 
 The JetBrains Marketplace shows the `changeNotes` block in `build.gradle.kts`, not `CHANGELOG.md`: add the same entries there as a `<H2>Changelog for <version></H2>` list, at the top of the block.
 
-Hotfix branches start from `main`, which carries no pending `[Unreleased]` entries: add the fix's entry there directly, then rename it the same way. Merging the hotfix into `develop` can conflict with `develop`'s own `[Unreleased]` section: resolve by keeping `[Unreleased]` on top and the hotfix's new version section directly below it.
+Hotfix branches start from `main`, which carries no pending `[Unreleased]` entries: add the fix's entry there directly, then rename it the same way. The hotfix finish then merges `main` into `develop`, which can conflict with `develop`'s own `[Unreleased]` section: resolve by keeping `[Unreleased]` on top and the hotfix's new version section directly below it.

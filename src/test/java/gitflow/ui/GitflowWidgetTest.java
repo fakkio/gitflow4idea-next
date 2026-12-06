@@ -9,10 +9,8 @@ import com.intellij.openapi.ui.TestDialogManager;
 import com.intellij.openapi.ui.popup.JBPopup;
 import com.intellij.openapi.util.Disposer;
 import com.intellij.openapi.vcs.ProjectLevelVcsManager;
-import com.intellij.openapi.vcs.VcsDirectoryMapping;
 import com.intellij.testFramework.PlatformTestUtil;
-import git4idea.GitVcs;
-import git4idea.repo.GitRepositoryManager;
+import gitflow.GitflowVersionTester;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.ArrayList;
@@ -53,9 +51,23 @@ public class GitflowWidgetTest extends GitflowTaskPanelTestCase {
         }
     }
 
-    // No git-flow version has been read in the test project, as when git-flow is missing
-    public void testShowsTheUnsupportedVersionDialogInsteadOfThePopup() {
-        mapGit();
+    public void testShowsTheNotFoundDialogInsteadOfThePopupWhenGitflowIsMissing() {
+        mapGit(root);
+        gitflowIsMissing();
+        GitflowVersionTester.forProject(getProject()).init();
+
+        widget().showPopup(popups::add);
+
+        assertEquals(1, dialogs.size());
+        assertTrue(dialogs.get(0), dialogs.get(0).contains("The Git Flow CLI was not found."));
+        assertTrue(dialogs.get(0), dialogs.get(0).contains("git-flow-next"));
+        assertEmpty(popups);
+    }
+
+    public void testShowsTheUnsupportedVersionDialogInsteadOfThePopupForAnUnsupportedGitflow() {
+        mapGit(root);
+        gitflowVersionIs("0.4.1");
+        GitflowVersionTester.forProject(getProject()).init();
 
         widget().showPopup(popups::add);
 
@@ -75,18 +87,35 @@ public class GitflowWidgetTest extends GitflowTaskPanelTestCase {
         assertEmpty(popups);
     }
 
+    public void testSaysGitflowIsNotFoundOnceTheCheckFails() {
+        gitflowIsMissing();
+        GitflowVersionTester.forProject(getProject()).init();
+
+        assertEquals("Git Flow Not Found", widget().getSelectedValue());
+    }
+
+    // git-flow installed while the IDE is open
+    public void testStopsSayingGitflowIsNotFoundOnceAVersionIsRead() {
+        GitflowVersionTester tester = GitflowVersionTester.forProject(getProject());
+        gitflowIsMissing();
+        tester.init();
+        gitflowVersionIs("1.12.3 (AVH Edition)");
+        tester.init();
+
+        assertDoesntContain(List.of("Git Flow Not Found", "Unsupported Git Flow Version"), widget().getSelectedValue());
+    }
+
+    // The NVIE original prints only its version number
+    public void testSaysTheVersionIsUnsupportedForAnUnsupportedGitflow() {
+        gitflowVersionIs("0.4.1");
+        GitflowVersionTester.forProject(getProject()).init();
+
+        assertEquals("Unsupported Git Flow Version", widget().getSelectedValue());
+    }
+
     private GitflowWidget widget() {
         GitflowWidget widget = new GitflowWidget(getProject());
         Disposer.register(getTestRootDisposable(), widget);
         return widget;
-    }
-
-    // The widget takes the repository of the project, so git must be mapped in it
-    private void mapGit() {
-        ProjectLevelVcsManager.getInstance(getProject())
-                .setDirectoryMappings(List.of(new VcsDirectoryMapping(root.getPath(), GitVcs.NAME)));
-        // The mapping is applied in the background
-        PlatformTestUtil.waitWithEventsDispatching("Git is not mapped",
-                () -> !GitRepositoryManager.getInstance(getProject()).getRepositories().isEmpty(), 30);
     }
 }

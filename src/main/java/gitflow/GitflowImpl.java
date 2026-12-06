@@ -65,6 +65,13 @@ public class GitflowImpl extends GitImpl implements Gitflow {
     private GitCommandResult callInit(@NotNull GitRepository repository,
             GitflowInitOptions initOptions, boolean reInit,
             @Nullable GitLineHandlerListener[] listeners) {
+        if (!initOptions.isUseDefaults() && initOptions.isProductionBranchOnlyOnOrigin()) {
+            GitCommandResult created = createLocalBranchFromOrigin(repository, initOptions.getProductionBranch(), listeners);
+            if (!created.success()) {
+                return created;
+            }
+        }
+
         GitLineHandler h;
         if (initOptions.isUseDefaults()) {
             h = new GitLineHandler(repository.getProject(), repository.getRoot(), GitflowCommand());
@@ -91,6 +98,23 @@ public class GitflowImpl extends GitImpl implements Gitflow {
             h.addParameters("-f");
         }
 
+        return runCommand(h);
+    }
+
+    /**
+     * Creates a local branch from the branch of the same name on origin. AVH git-flow would do it on its own, but
+     * git-flow-next creates a branch it does not find locally from HEAD instead.
+     */
+    private GitCommandResult createLocalBranchFromOrigin(@NotNull GitRepository repository, @NotNull String branch,
+            @Nullable GitLineHandlerListener[] listeners) {
+        GitLineHandler h = new GitLineHandler(repository.getProject(), repository.getRoot(), GitCommand.BRANCH);
+        h.setSilent(false);
+        h.addParameters(branch, GitRemote.ORIGIN + "/" + branch);
+        if (listeners != null) {
+            for (GitLineHandlerListener listener : listeners) {
+                h.addLineListener(listener);
+            }
+        }
         return runCommand(h);
     }
 

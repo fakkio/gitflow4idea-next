@@ -5,6 +5,8 @@ import com.intellij.openapi.ui.DialogWrapper;
 import com.intellij.openapi.ui.ValidationInfo;
 import com.intellij.openapi.util.text.StringUtil;
 import com.intellij.ui.CollectionComboBoxModel;
+import gitflow.BaseBranchChoices;
+import gitflow.BranchChoice;
 import gitflow.GitflowInitOptions;
 import org.jetbrains.annotations.Nullable;
 
@@ -15,6 +17,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
+import java.util.Objects;
 
 /**
  * @author Andreas Vogler (Andreas.Vogler@geneon.de)
@@ -24,7 +27,7 @@ public class GitflowInitOptionsDialog extends DialogWrapper {
     private JPanel contentPane;
     private JCheckBox useNonDefaultConfigurationCheckBox;
 
-    private JComboBox<String> productionBranchComboBox;
+    private JComboBox<BranchChoice> productionBranchComboBox;
     private JComboBox<String> developmentBranchComboBox;
     private JTextField featurePrefixTextField;
     private JTextField releasePrefixTextField;
@@ -33,11 +36,16 @@ public class GitflowInitOptionsDialog extends DialogWrapper {
     private JTextField versionPrefixTextField;
     private JTextField bugfixPrefixTextField;
 
-    private List<String> localBranches;
+    private final List<String> localBranches;
+    private final BaseBranchChoices baseBranchChoices;
 
-    public GitflowInitOptionsDialog(Project project, List<String> _localBranches) {
+    /**
+     * @param originBranches the names of the branches on the origin remote, without the {@code origin/} prefix
+     */
+    public GitflowInitOptionsDialog(Project project, List<String> localBranches, List<String> originBranches) {
         super(project);
-        localBranches = _localBranches;
+        this.localBranches = localBranches;
+        baseBranchChoices = BaseBranchChoices.of(localBranches, originBranches);
 
         setTitle("Options for gitflow init");
         setLocalBranchesComboBox(false);
@@ -52,16 +60,10 @@ public class GitflowInitOptionsDialog extends DialogWrapper {
     }
 
     /**
-     * Find the best production branch from existing branches.
-     * Priority: main > master > production > trunk > first available branch > "main" as fallback
+     * The production branch shown in the default configuration, picked among the local branches only.
      */
     private String findBestProductionBranch() {
-        if (localBranches.contains("main")) return "main";
-        if (localBranches.contains("master")) return "master";
-        if (localBranches.contains("production")) return "production";
-        if (localBranches.contains("trunk")) return "trunk";
-        if (!localBranches.isEmpty()) return localBranches.get(0);
-        return "main";
+        return BaseBranchChoices.of(localBranches, List.of()).preselectedProduction().name();
     }
 
     /**
@@ -90,23 +92,20 @@ public class GitflowInitOptionsDialog extends DialogWrapper {
         String defaultDevelopment = findBestDevelopmentBranch();
 
         if (isNonDefault){
+            // Only the names git-flow accepts: existing branches, or any name in a repository with no branches
+            productionBranchComboBox.setModel(new CollectionComboBoxModel<>(new ArrayList<>(baseBranchChoices.productionChoices())));
+            productionBranchComboBox.setEditable(baseBranchChoices.isProductionFree());
+            productionBranchComboBox.setSelectedItem(baseBranchChoices.preselectedProduction());
+
             // Combine popular branch names with existing local branches
-            List<String> productionBranches = new ArrayList<>(Arrays.asList("main", "master", "production"));
             List<String> developmentBranches = new ArrayList<>(Arrays.asList("develop", "development", "dev"));
 
             // Add existing local branches to the options
             for (String branch : localBranches) {
-                if (!productionBranches.contains(branch)) {
-                    productionBranches.add(branch);
-                }
                 if (!developmentBranches.contains(branch)) {
                     developmentBranches.add(branch);
                 }
             }
-
-            productionBranchComboBox.setModel(new CollectionComboBoxModel<>(productionBranches));
-            productionBranchComboBox.setEditable(true);
-            productionBranchComboBox.setSelectedItem(defaultProduction);
 
             developmentBranchComboBox.setModel(new CollectionComboBoxModel<>(developmentBranches));
             developmentBranchComboBox.setEditable(true);
@@ -115,7 +114,7 @@ public class GitflowInitOptionsDialog extends DialogWrapper {
             // Use smart defaults based on existing branches
             developmentBranchComboBox.setModel(new CollectionComboBoxModel<>(Collections.singletonList(defaultDevelopment)));
             developmentBranchComboBox.setEditable(false);
-            productionBranchComboBox.setModel(new CollectionComboBoxModel<>(Collections.singletonList(defaultProduction)));
+            productionBranchComboBox.setModel(new CollectionComboBoxModel<>(Collections.singletonList(new BranchChoice(defaultProduction, false))));
             productionBranchComboBox.setEditable(false);
         }
     }
@@ -143,7 +142,9 @@ public class GitflowInitOptionsDialog extends DialogWrapper {
         GitflowInitOptions options = new GitflowInitOptions();
 
         options.setUseDefaults(!useNonDefaultConfigurationCheckBox.isSelected());
-        options.setProductionBranch((String) productionBranchComboBox.getSelectedItem());
+        options.setProductionBranch(selectedProductionBranch());
+        options.setProductionBranchOnlyOnOrigin(
+                productionBranchComboBox.getSelectedItem() instanceof BranchChoice choice && choice.onlyOnOrigin());
         options.setDevelopmentBranch((String) developmentBranchComboBox.getSelectedItem());
         options.setFeaturePrefix(featurePrefixTextField.getText());
         options.setReleasePrefix(releasePrefixTextField.getText());
@@ -155,13 +156,24 @@ public class GitflowInitOptionsDialog extends DialogWrapper {
         return options;
     }
 
+    /**
+     * The production branch name to give git-flow: a choice from the list, or the text typed when the field is free.
+     */
+    private String selectedProductionBranch() {
+        Object selected = productionBranchComboBox.getSelectedItem();
+        if (selected instanceof BranchChoice choice) {
+            return choice.name();
+        }
+        return Objects.toString(selected, "").trim();
+    }
+
     @Nullable
     @Override
     protected ValidationInfo doValidate() {
         String message = "Please fill all branch names and prefixes";
 
         if(useNonDefaultConfiguration()) {
-            if(productionBranchComboBox.getSelectedItem().equals(developmentBranchComboBox.getSelectedItem())) {
+            if(selectedProductionBranch().equals(Objects.toString(developmentBranchComboBox.getSelectedItem(), ""))) {
                 return new ValidationInfo("Production and development branch must be distinct branches", developmentBranchComboBox);
             }
             if (StringUtil.isEmptyOrSpaces(featurePrefixTextField.getText())) {

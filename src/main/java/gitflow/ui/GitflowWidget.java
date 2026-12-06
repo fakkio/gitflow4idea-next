@@ -17,9 +17,12 @@ package gitflow.ui;
 
 import com.intellij.ide.BrowserUtil;
 import com.intellij.ide.DataManager;
+import com.intellij.openapi.actionSystem.CommonDataKeys;
 import com.intellij.openapi.actionSystem.DataContext;
+import com.intellij.openapi.actionSystem.PlatformCoreDataKeys;
 import com.intellij.openapi.actionSystem.impl.SimpleDataContext;
 import com.intellij.openapi.application.ApplicationManager;
+import com.intellij.openapi.fileEditor.FileEditor;
 import com.intellij.openapi.fileEditor.FileEditorManager;
 import com.intellij.openapi.fileEditor.FileEditorManagerEvent;
 import com.intellij.openapi.project.Project;
@@ -54,6 +57,7 @@ import git4idea.GitUtil;
 import git4idea.branch.GitBranchUtil;
 import git4idea.repo.GitRepository;
 import git4idea.repo.GitRepositoryChangeListener;
+import git4idea.repo.GitRepositoryManager;
 import git4idea.ui.branch.GitBranchWidget;
 import git4idea.GitVcs;
 
@@ -66,7 +70,6 @@ public class GitflowWidget extends GitBranchWidget implements GitRepositoryChang
     private volatile String myText = "";
     private volatile String myTooltip = "";
 
-    private GitflowPopupGroup popupGroup;
     private final Project project;
     private final AtomicBoolean refreshRunning = new AtomicBoolean();
     private final AtomicBoolean refreshRequested = new AtomicBoolean();
@@ -131,11 +134,15 @@ public class GitflowWidget extends GitBranchWidget implements GitRepositoryChang
         }
 
         DataContext dataContext = DataManager.getInstance().getDataContext(focusOwner);
-        GitRepository repo = GitBranchUtil.guessRepositoryForOperation(project, dataContext);
-        if (repo == null || popupGroup == null) {
+        FileEditor editor = PlatformCoreDataKeys.FILE_EDITOR.getData(dataContext);
+        GitRepository repo = CurrentRepository.find(project, CommonDataKeys.VIRTUAL_FILE.getData(dataContext),
+                editor == null ? null : editor.getFile());
+        if (repo == null) {
             return null;
         }
 
+        // Built at each opening, not at the last refresh. No advanced features in the status-bar widget.
+        GitflowPopupGroup popupGroup = new GitflowPopupGroup(project, false, repo);
         return JBPopupFactory.getInstance().createActionGroupPopup("Gitflow Actions", popupGroup.getActionGroup(), dataContext,
                 JBPopupFactory.ActionSelectionAid.MNEMONICS, false, null, -1, null, null);
     }
@@ -143,6 +150,9 @@ public class GitflowWidget extends GitBranchWidget implements GitRepositoryChang
     @NotNull
     @Override
     public String getSelectedValue() {
+        if (GitflowVersionTester.forProject(project).isMissing()) {
+            return "Git Flow Not Found";
+        }
         if (getHasVersionBeenTested() && !getIsSupportedVersion()) {
             return "Unsupported Git Flow Version";
         }
@@ -172,13 +182,13 @@ public class GitflowWidget extends GitBranchWidget implements GitRepositoryChang
      * or missing git-flow, a dialog is shown instead; without a Git repository, a warning.
      */
     void showPopup(@NotNull Consumer<JBPopup> show) {
-        if (GitBranchUtil.getCurrentRepository(project) == null) {
+        if (GitRepositoryManager.getInstance(project).getRepositories().isEmpty()) {
             NotifyUtil.notifyWarning(project, "Gitflow",
                     "This project has no Git repository: the Gitflow actions need one.");
             return;
         }
         if (!getIsSupportedVersion()) {
-            showUnsupportedVersionDialog();
+            showGitflowUnavailableDialog();
             return;
         }
         JBPopup popup = getPopup();
@@ -187,10 +197,12 @@ public class GitflowWidget extends GitBranchWidget implements GitRepositoryChang
         }
     }
 
-    private void showUnsupportedVersionDialog() {
+    private void showGitflowUnavailableDialog() {
+        boolean missing = GitflowVersionTester.forProject(project).isMissing();
         MessageDialogBuilder.YesNo builder = MessageDialogBuilder.yesNo(
-                "Unsupported Git Flow version",
-                "The Git Flow CLI version installed isn't supported.\n\n" +
+                missing ? "Git Flow not found" : "Unsupported Git Flow version",
+                (missing ? "The Git Flow CLI was not found.\n\n"
+                        : "The Git Flow CLI version installed isn't supported.\n\n") +
                 "Supported implementations:\n" +
                 "• git-flow (AVH Edition)\n" +
                 "• git-flow-next\n" +
@@ -250,15 +262,12 @@ public class GitflowWidget extends GitBranchWidget implements GitRepositoryChang
             return;
         }
 
-        GitRepository repo = GitBranchUtil.getCurrentRepository(project);
+        FileEditor editor = FileEditorManager.getInstance(project).getSelectedEditor();
+        GitRepository repo = CurrentRepository.find(project, editor == null ? null : editor.getFile());
         if (repo == null) { // the file is not under version control => display nothing
             emptyTextAndTooltip();
             return;
         }
-
-
-        //No advanced features in the status-bar widget
-        popupGroup = new GitflowPopupGroup(project, false);
 
         GitflowBranchUtil gitflowBranchUtil = GitflowBranchUtilManager.getBranchUtil(repo);
         if (gitflowBranchUtil == null) { // not loaded yet: the background refresh will update the widget
@@ -350,9 +359,18 @@ public class GitflowWidget extends GitBranchWidget implements GitRepositoryChang
             final Runnable runnable = new Runnable() {
                 @Override
                 public void run() {
+                    if (project.isDisposed()) {
+                        return;
+                    }
                     VcsRoot[] vcsRoots = ProjectLevelVcsManager.getInstance(project).getAllVcsRoots();
                     if (vcsRoots.length > 0 && vcsRoots[0].getVcs() instanceof GitVcs) {
                         GitflowVersionTester.forProject(project).init();
+                        // show the outcome of the check without waiting for the next refresh
+                        ApplicationManager.getApplication().invokeLater(() -> {
+                            if (myStatusBar != null) {
+                                myStatusBar.updateWidget(ID());
+                            }
+                        }, project.getDisposed());
                     }
 
                 }

@@ -7,8 +7,8 @@ import git4idea.GitUtil;
 import git4idea.repo.GitRepository;
 import git4idea.repo.GitRepositoryManager;
 import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
-import java.util.Iterator;
 import java.util.List;
 
 /**
@@ -16,37 +16,38 @@ import java.util.List;
  */
 public class GitflowPopupGroup {
 
-    Project myProject;
     DefaultActionGroup actionGroup;
     GitRepositoryManager myRepositoryManager;
     List<GitRepository> gitRepositories;
 
-    public GitflowPopupGroup(@NotNull Project project, boolean includeAdvanced) {
-        myProject = project;
-
+    /**
+     * @param currentRepository marked as favorite when the project has several repositories; build the
+     *                          group when the popup or the menu opens, so the mark shows the current one
+     */
+    public GitflowPopupGroup(@NotNull Project project, boolean includeAdvanced, @Nullable GitRepository currentRepository) {
         //fetch all the git repositories from the project;
         myRepositoryManager = GitUtil.getRepositoryManager(project);
         gitRepositories = myRepositoryManager.getRepositories();
 
-        createActionGroup(includeAdvanced);
+        createActionGroup(includeAdvanced, currentRepository);
     }
 
     /**
      * Generates the popup actions for the widget
      */
-    private void createActionGroup(boolean includeAdvanced){
+    private void createActionGroup(boolean includeAdvanced, @Nullable GitRepository currentRepository){
         actionGroup = new DefaultActionGroup();
 
 
         if (gitRepositories.size() == 1){
             ActionGroup repoActions =
-                    (new RepoActions(myProject, gitRepositories.get(0)))
+                    (new RepoActions(gitRepositories.get(0), gitRepositories.get(0) == currentRepository))
                             .getRepoActionGroup(includeAdvanced);
             actionGroup.addAll(repoActions);
         }
         else{
             for (GitRepository repo : gitRepositories) {
-                RepoActions repoActions = new RepoActions(myProject, repo);
+                RepoActions repoActions = new RepoActions(repo, repo == currentRepository);
                 actionGroup.add(repoActions);
             }
         }

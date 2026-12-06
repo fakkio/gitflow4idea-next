@@ -104,6 +104,7 @@
         <applicationService serviceInterface="gitflow.Gitflow" serviceImplementation="gitflow.GitflowImpl"/>
         <applicationService serviceImplementation="gitflow.GitflowState"/>
         <projectService serviceImplementation="gitflow.GitflowProjectState"/>
+        <projectService serviceImplementation="gitflow.GitflowVersionTester"/>
         <projectConfigurable instance="gitflow.GitflowConfigurable" displayName="Gitflow"/>
         <statusBarWidgetFactory id="gitflowWidget" implementation="gitflow.ui.GitflowStatusBarWidgetFactory" order="after inspectionProfileWidget"/>
         <notificationGroup  id="Gitflow Errors WINDOW" displayType="TOOL_WINDOW" toolWindowId="Version Control" isLogByDefault="true"/>

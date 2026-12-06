@@ -94,6 +94,19 @@ The full [gitmoji](https://gitmoji.dev/) set, one per commit intent:
 | ✈️ | `:airplane:` | Improve offline support |
 | 🦖 | `:t-rex:` | Code adding backwards compatibility |
 
+## Merge commits
+
+A merge reads `🔀: Merge <source> into <target>`, with full branch names (`feature/12-foo`, `release/0.9.9`).
+
+The `git flow` here is git-flow-next 2.0.0: left alone, it fast-forwards when it can and writes git's default merge messages. Finish every branch with `--no-ff` and these messages, so that each finish leaves its 🔀 merge commit:
+
+| Finish | Flags |
+|--------|-------|
+| feature, bugfix | `--no-ff -M "🔀: Merge <branch> into develop"` |
+| release, hotfix | `--no-ff -m "🔖: Release v<version>" -M "🔀: Merge <branch> into main" --update-message "🔀: Merge tag v<version> into develop"` |
+
+`-m` is the tag's message. A release or hotfix finish updates `develop` by merging `main` into it, and `main` is then the tagged commit: hence "Merge tag". When a finish stops on a conflict, resolve it and run the same `git flow <type> finish --continue`.
+
 ## Breaking changes
 
 Use 💥 (`:boom:`) as the emoji, and add a `BREAKING CHANGE: <description>` footer explaining the break.

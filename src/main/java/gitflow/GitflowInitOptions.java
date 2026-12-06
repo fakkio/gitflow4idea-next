@@ -6,6 +6,7 @@ package gitflow;
 public class GitflowInitOptions {
     private boolean useDefaults;
     private String productionBranch;
+    private boolean productionBranchOnlyOnOrigin;
     private String developmentBranch;
     private String featurePrefix;
     private String releasePrefix;
@@ -28,6 +29,15 @@ public class GitflowInitOptions {
 
     public void setProductionBranch(String productionBranch) {
         this.productionBranch = productionBranch;
+    }
+
+    /** Whether the production branch exists only on origin, so it must be created locally before git flow init. */
+    public boolean isProductionBranchOnlyOnOrigin() {
+        return productionBranchOnlyOnOrigin;
+    }
+
+    public void setProductionBranchOnlyOnOrigin(boolean productionBranchOnlyOnOrigin) {
+        this.productionBranchOnlyOnOrigin = productionBranchOnlyOnOrigin;
     }
 
     public String getDevelopmentBranch() {
