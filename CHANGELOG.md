@@ -11,6 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Stop logging "Slow operations are prohibited on EDT" in older IDEs such as IntelliJ IDEA 2024.2, when the Open Task dialog is opened (#4).
 - Stop reporting an IDE internal error when the Open Task or Close Task dialog is opened in a project without a Git repository (#4).
 - Stop reporting an IDE internal error from the status bar widget when a project is closed, or another one is opened in the same window (#30).
+- Update the status bar widget's tooltip when switching to a file in another Git repository of the project, instead of keeping the branch and root of the previous one (#31).
 
 ## [0.9.10] - 2026-12-06
 

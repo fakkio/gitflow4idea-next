@@ -125,6 +125,25 @@ public abstract class GitflowTaskPanelTestCase extends BasePlatformTestCase {
         PlatformTestUtil.waitForAllBackgroundActivityToCalmDown();
     }
 
+    // Deleted with the test
+    protected File createTempDirectory(String prefix) throws Exception {
+        File directory = FileUtil.createTempDirectory(prefix, null);
+        Disposer.register(getTestRootDisposable(), () -> FileUtil.delete(directory));
+        return directory;
+    }
+
+    protected static File fileIn(File directory) throws Exception {
+        File file = new File(directory, "src/Main.java");
+        FileUtil.writeToFile(file, "class Main {}");
+        return file;
+    }
+
+    protected static VirtualFile virtualFile(File file) {
+        VirtualFile found = LocalFileSystem.getInstance().refreshAndFindFileByIoFile(file);
+        assertNotNull(file.getPath(), found);
+        return found;
+    }
+
     protected void createBranch(String branch) throws Exception {
         git("branch", branch, "develop");
         updateRepo();

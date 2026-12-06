@@ -24,14 +24,13 @@ import com.intellij.openapi.actionSystem.impl.SimpleDataContext;
 import com.intellij.openapi.application.ApplicationManager;
 import com.intellij.openapi.application.ReadAction;
 import com.intellij.openapi.fileEditor.FileEditor;
-import com.intellij.openapi.fileEditor.FileEditorManager;
 import com.intellij.openapi.fileEditor.FileEditorManagerEvent;
+import com.intellij.openapi.fileEditor.FileEditorManagerListener;
 import com.intellij.openapi.project.Project;
 import com.intellij.openapi.ui.MessageDialogBuilder;
 import com.intellij.openapi.ui.Messages;
 import com.intellij.openapi.ui.popup.JBPopup;
 import com.intellij.openapi.ui.popup.JBPopupFactory;
-import com.intellij.openapi.vfs.VirtualFile;
 import com.intellij.openapi.wm.IdeFocusManager;
 import com.intellij.openapi.wm.StatusBar;
 import com.intellij.openapi.wm.StatusBarWidget;
@@ -39,6 +38,7 @@ import com.intellij.openapi.wm.WindowManager;
 import com.intellij.openapi.wm.impl.status.EditorBasedWidget;
 import com.intellij.ui.awt.RelativePoint;
 import com.intellij.util.Consumer;
+import com.intellij.util.messages.MessageBusConnection;
 import com.intellij.openapi.vcs.VcsRoot;
 import com.intellij.openapi.vcs.ProjectLevelVcsManager;
 
@@ -78,7 +78,15 @@ public class GitflowWidget extends GitBranchWidget implements GitRepositoryChang
     public GitflowWidget(@NotNull Project project) {
         super(project);
         this.project = project;
-        project.getMessageBus().connect(this).subscribe(GitRepository.GIT_REPO_CHANGE, this);
+        MessageBusConnection connection = project.getMessageBus().connect(this);
+        connection.subscribe(GitRepository.GIT_REPO_CHANGE, this);
+        // The parent widget redraws on a selection change, but this widget's text and tooltip are its own
+        connection.subscribe(FileEditorManagerListener.FILE_EDITOR_MANAGER, new FileEditorManagerListener() {
+            @Override
+            public void selectionChanged(@NotNull FileEditorManagerEvent event) {
+                selectedEditorChanged();
+            }
+        });
     }
 
     @Override
@@ -95,21 +103,6 @@ public class GitflowWidget extends GitBranchWidget implements GitRepositoryChang
     @Override
     public WidgetPresentation getPresentation() {
         return this;
-    }
-
-//    @Override
-    public void selectionChanged(FileEditorManagerEvent event) {
-        //updateAsync();
-    }
-
-//    @Override
-    public void fileOpened(FileEditorManager source, VirtualFile file) {
-        //updateAsync();
-    }
-
-//    @Override
-    public void fileClosed(FileEditorManager source, VirtualFile file) {
-        //updateAsync();
     }
 
     @Override
@@ -268,29 +261,45 @@ public class GitflowWidget extends GitBranchWidget implements GitRepositoryChang
         });
     }
 
-    private void update() {
+    // Reads the gitflow state already loaded, without running git: the refresh loads it for every repository
+    private void selectedEditorChanged() {
+        if (!update()) {
+            updateAsync();
+        }
+        if (myStatusBar != null) {
+            myStatusBar.updateWidget(ID());
+        }
+    }
+
+    /**
+     * Sets the text and tooltip for the repository of the selected editor, from the gitflow state already loaded.
+     *
+     * @return false if that repository's gitflow state is not loaded yet
+     */
+    private boolean update() {
         Project project = getProject();
 
         if (project == null || project.isDisposed()) {
             emptyTextAndTooltip();
-            return;
+            return true;
         }
 
         GitRepository repo = CurrentRepository.ofSelectedEditor(project);
         if (repo == null) { // the file is not under version control => display nothing
             emptyTextAndTooltip();
-            return;
+            return true;
         }
 
         GitflowBranchUtil gitflowBranchUtil = GitflowBranchUtilManager.getBranchUtil(repo);
         if (gitflowBranchUtil == null) { // not loaded yet: the background refresh will update the widget
             emptyTextAndTooltip();
-            return;
+            return false;
         }
         boolean hasGitflow = gitflowBranchUtil.hasGitflow();
 
         myText = hasGitflow ? "Gitflow" : "No Gitflow";
         myTooltip = getDisplayableBranchTooltip(repo);
+        return true;
     }
 
     private void emptyTextAndTooltip() {
