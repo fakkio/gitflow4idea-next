@@ -147,14 +147,14 @@ public class GitflowWidget extends GitBranchWidget implements GitRepositoryChang
     @NotNull
     @Override
     public String getSelectedValue() {
-        // The status bar can redraw the widget once more after the project is closed
-        if (project.isDisposed()) {
+        GitflowVersionTester versionTester = versionTester();
+        if (versionTester == null) {
             return "";
         }
-        if (GitflowVersionTester.forProject(project).isMissing()) {
+        if (versionTester.isMissing()) {
             return "Git Flow Not Found";
         }
-        if (getHasVersionBeenTested() && !getIsSupportedVersion()) {
+        if (versionTester.hasVersionBeenTested() && !versionTester.isSupportedVersion()) {
             return "Unsupported Git Flow Version";
         }
         return myText;
@@ -162,7 +162,7 @@ public class GitflowWidget extends GitBranchWidget implements GitRepositoryChang
 
     @Override
     public String getTooltipText() {
-        if (project.isDisposed()) {
+        if (versionTester() == null) {
             return "";
         }
         if (!getIsSupportedVersion()) {
@@ -245,10 +245,7 @@ public class GitflowWidget extends GitBranchWidget implements GitRepositoryChang
 
                     ApplicationManager.getApplication().invokeLater(() -> {
                         update();
-
-                        if (myStatusBar != null) {
-                            myStatusBar.updateWidget(ID());
-                        }
+                        redraw();
                     }, project.getDisposed());
                 }
             } finally {
@@ -261,11 +258,16 @@ public class GitflowWidget extends GitBranchWidget implements GitRepositoryChang
         });
     }
 
-    // Reads the gitflow state already loaded, without running git: the refresh loads it for every repository
     private void selectedEditorChanged() {
-        if (!update()) {
+        // The refresh loads the gitflow state of every repository: git runs only for one not loaded yet
+        boolean loaded = update();
+        if (!loaded) {
             updateAsync();
         }
+        redraw();
+    }
+
+    private void redraw() {
         if (myStatusBar != null) {
             myStatusBar.updateWidget(ID());
         }
@@ -274,7 +276,8 @@ public class GitflowWidget extends GitBranchWidget implements GitRepositoryChang
     /**
      * Sets the text and tooltip for the repository of the selected editor, from the gitflow state already loaded.
      *
-     * @return false if that repository's gitflow state is not loaded yet
+     * @return false if that repository's gitflow state is not loaded yet; true otherwise, also when there is
+     * nothing to show
      */
     private boolean update() {
         Project project = getProject();
@@ -365,28 +368,32 @@ public class GitflowWidget extends GitBranchWidget implements GitRepositoryChang
     }
 
     public boolean getIsSupportedVersion(){
-        if (project.isDisposed()) {
-            return false;
-        }
-        GitflowVersionTester versionTester = GitflowVersionTester.forProject(project);
-        return versionTester.hasVersionBeenTested() && versionTester.isSupportedVersion();
+        GitflowVersionTester versionTester = versionTester();
+        return versionTester != null && versionTester.hasVersionBeenTested() && versionTester.isSupportedVersion();
     }
 
     public boolean getHasVersionBeenTested(){
-        if (project.isDisposed()) {
-            return false;
-        }
-        return GitflowVersionTester.forProject(project).hasVersionBeenTested();
+        GitflowVersionTester versionTester = versionTester();
+        return versionTester != null && versionTester.hasVersionBeenTested();
+    }
+
+    /**
+     * @return the project's git-flow version check, or null once the project is closed: the status bar can
+     * redraw the widget once more after that, and the project's services are gone by then
+     */
+    @Nullable
+    private GitflowVersionTester versionTester() {
+        return project.isDisposed() ? null : GitflowVersionTester.forProject(project);
     }
 
     private void initVersionCheck(){
-        if (project.isDisposed()) {
+        // Looked up here, as the project can be closed before the thread reads it
+        GitflowVersionTester versionTester = versionTester();
+        if (versionTester == null) {
             return;
         }
 
         // init the gitflow cli version check in a new thread and not on the EDT
-        // Looked up here, as the project can be closed before the thread reads it
-        GitflowVersionTester versionTester = GitflowVersionTester.forProject(project);
         String version = versionTester.getVersion();
         if (version == null) {
             final Runnable runnable = new Runnable() {
@@ -403,11 +410,7 @@ public class GitflowWidget extends GitBranchWidget implements GitRepositoryChang
                     if (gitRoot) {
                         versionTester.init();
                         // show the outcome of the check without waiting for the next refresh
-                        ApplicationManager.getApplication().invokeLater(() -> {
-                            if (myStatusBar != null) {
-                                myStatusBar.updateWidget(ID());
-                            }
-                        }, project.getDisposed());
+                        ApplicationManager.getApplication().invokeLater(() -> redraw(), project.getDisposed());
                     }
 
                 }
