@@ -15,7 +15,7 @@ repositories {
 }
 
 group = "com.github.fakkio"
-version = "0.9.9"
+version = "0.9.10"
 
 // Platform to compile against. Pass -PplatformLocalPath=<IDE install dir> to reuse a
 // locally installed IDE instead of downloading one.
@@ -157,6 +157,13 @@ intellijPlatform {
             <p>Source code and issue tracker: <a href="https://github.com/fakkio/gitflow4idea-next">github.com/fakkio/gitflow4idea-next</a></p>
         """
         changeNotes = """
+            <H2>Changelog for 0.9.10</H2>
+            <ul>
+              <li>Offer only existing branches, local or on <code>origin</code>, as the production branch when initializing a repository that has branches with a custom configuration, so that git-flow no longer fails with "Local branch does not exist"; a branch only on <code>origin</code> is shown as <code>&lt;name&gt; (origin)</code> and created locally from it. In a repository with no branches yet, any name can still be typed #13</li>
+              <li>Say "Git Flow Not Found" in the status bar widget when git-flow cannot be run, and explain it in the dialog its click opens, instead of reporting an IDE internal error every time the repository changes #29</li>
+              <li>Stop the IDE from doing more work on every switch between editor tabs the longer it runs: each opening of the Gitflow menu or popup left a listener behind #27</li>
+              <li>Stop logging "Slow operations are prohibited on EDT" in older IDEs such as IntelliJ IDEA 2024.2, when the status bar widget refreshes or is clicked #25</li>
+            </ul>
             <H2>Changelog for 0.9.9</H2>
             <ul>
               <li>Load the plugin in IDEs without the Issue Trackers plugin, such as IntelliJ IDEA, Rider and CLion 2026.3: only the Gitflow options in the Open Task and Close Task dialogs need it, and it may have to be installed separately #21</li>
