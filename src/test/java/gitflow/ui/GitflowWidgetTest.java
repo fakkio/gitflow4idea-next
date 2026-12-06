@@ -3,16 +3,19 @@ package gitflow.ui;
 import com.intellij.notification.Notification;
 import com.intellij.notification.NotificationType;
 import com.intellij.notification.Notifications;
+import com.intellij.openapi.project.Project;
 import com.intellij.openapi.ui.Messages;
 import com.intellij.openapi.ui.TestDialog;
 import com.intellij.openapi.ui.TestDialogManager;
 import com.intellij.openapi.ui.popup.JBPopup;
 import com.intellij.openapi.util.Disposer;
+import com.intellij.openapi.util.io.FileUtil;
 import com.intellij.openapi.vcs.ProjectLevelVcsManager;
 import com.intellij.testFramework.PlatformTestUtil;
 import gitflow.GitflowVersionTester;
 import org.jetbrains.annotations.NotNull;
 
+import java.io.File;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -113,8 +116,25 @@ public class GitflowWidgetTest extends GitflowTaskPanelTestCase {
         assertEquals("Unsupported Git Flow Version", widget().getSelectedValue());
     }
 
+    // The status bar can redraw the widget once more after its project is closed
+    public void testShowsNothingOnceItsProjectIsClosed() throws Exception {
+        File directory = FileUtil.createTempDirectory("gitflow-closed", null);
+        Disposer.register(getTestRootDisposable(), () -> FileUtil.delete(directory));
+        Project closed = PlatformTestUtil.loadAndOpenProject(directory.toPath(), getTestRootDisposable());
+        GitflowWidget widget = widget(closed);
+
+        PlatformTestUtil.forceCloseProjectWithoutSaving(closed);
+
+        assertEquals("", widget.getText());
+        assertEquals("", widget.getTooltipText());
+    }
+
     private GitflowWidget widget() {
-        GitflowWidget widget = new GitflowWidget(getProject());
+        return widget(getProject());
+    }
+
+    private GitflowWidget widget(Project project) {
+        GitflowWidget widget = new GitflowWidget(project);
         Disposer.register(getTestRootDisposable(), widget);
         return widget;
     }

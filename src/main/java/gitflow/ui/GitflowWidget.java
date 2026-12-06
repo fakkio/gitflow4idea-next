@@ -22,6 +22,7 @@ import com.intellij.openapi.actionSystem.DataContext;
 import com.intellij.openapi.actionSystem.PlatformCoreDataKeys;
 import com.intellij.openapi.actionSystem.impl.SimpleDataContext;
 import com.intellij.openapi.application.ApplicationManager;
+import com.intellij.openapi.application.ReadAction;
 import com.intellij.openapi.fileEditor.FileEditor;
 import com.intellij.openapi.fileEditor.FileEditorManager;
 import com.intellij.openapi.fileEditor.FileEditorManagerEvent;
@@ -113,6 +114,9 @@ public class GitflowWidget extends GitBranchWidget implements GitRepositoryChang
 
     @Override
     public void repositoryChanged(@NotNull GitRepository repository) {
+        if (project.isDisposed()) {
+            return;
+        }
         initVersionCheck();
         updateAsync();
     }
@@ -150,6 +154,10 @@ public class GitflowWidget extends GitBranchWidget implements GitRepositoryChang
     @NotNull
     @Override
     public String getSelectedValue() {
+        // The status bar can redraw the widget once more after the project is closed
+        if (project.isDisposed()) {
+            return "";
+        }
         if (GitflowVersionTester.forProject(project).isMissing()) {
             return "Git Flow Not Found";
         }
@@ -161,6 +169,9 @@ public class GitflowWidget extends GitBranchWidget implements GitRepositoryChang
 
     @Override
     public String getTooltipText() {
+        if (project.isDisposed()) {
+            return "";
+        }
         if (!getIsSupportedVersion()) {
             return "Click for details";
         }
@@ -182,6 +193,9 @@ public class GitflowWidget extends GitBranchWidget implements GitRepositoryChang
      * or missing git-flow, a dialog is shown instead; without a Git repository, a warning.
      */
     void showPopup(@NotNull Consumer<JBPopup> show) {
+        if (project.isDisposed()) {
+            return;
+        }
         if (GitRepositoryManager.getInstance(project).getRepositories().isEmpty()) {
             NotifyUtil.notifyWarning(project, "Gitflow",
                     "This project has no Git repository: the Gitflow actions need one.");
@@ -257,7 +271,7 @@ public class GitflowWidget extends GitBranchWidget implements GitRepositoryChang
     private void update() {
         Project project = getProject();
 
-        if (project == null) {
+        if (project == null || project.isDisposed()) {
             emptyTextAndTooltip();
             return;
         }
@@ -342,28 +356,43 @@ public class GitflowWidget extends GitBranchWidget implements GitRepositoryChang
     }
 
     public boolean getIsSupportedVersion(){
+        if (project.isDisposed()) {
+            return false;
+        }
         GitflowVersionTester versionTester = GitflowVersionTester.forProject(project);
         return versionTester.hasVersionBeenTested() && versionTester.isSupportedVersion();
     }
 
     public boolean getHasVersionBeenTested(){
+        if (project.isDisposed()) {
+            return false;
+        }
         return GitflowVersionTester.forProject(project).hasVersionBeenTested();
     }
 
     private void initVersionCheck(){
+        if (project.isDisposed()) {
+            return;
+        }
 
         // init the gitflow cli version check in a new thread and not on the EDT
-        String version = GitflowVersionTester.forProject(project).getVersion();
+        // Looked up here, as the project can be closed before the thread reads it
+        GitflowVersionTester versionTester = GitflowVersionTester.forProject(project);
+        String version = versionTester.getVersion();
         if (version == null) {
             final Runnable runnable = new Runnable() {
                 @Override
                 public void run() {
-                    if (project.isDisposed()) {
-                        return;
-                    }
-                    VcsRoot[] vcsRoots = ProjectLevelVcsManager.getInstance(project).getAllVcsRoots();
-                    if (vcsRoots.length > 0 && vcsRoots[0].getVcs() instanceof GitVcs) {
-                        GitflowVersionTester.forProject(project).init();
+                    // The project is not disposed while the read action runs
+                    boolean gitRoot = ReadAction.compute(() -> {
+                        if (project.isDisposed()) {
+                            return false;
+                        }
+                        VcsRoot[] vcsRoots = ProjectLevelVcsManager.getInstance(project).getAllVcsRoots();
+                        return vcsRoots.length > 0 && vcsRoots[0].getVcs() instanceof GitVcs;
+                    });
+                    if (gitRoot) {
+                        versionTester.init();
                         // show the outcome of the check without waiting for the next refresh
                         ApplicationManager.getApplication().invokeLater(() -> {
                             if (myStatusBar != null) {
