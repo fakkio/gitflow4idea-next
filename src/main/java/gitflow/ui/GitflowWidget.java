@@ -17,9 +17,12 @@ package gitflow.ui;
 
 import com.intellij.ide.BrowserUtil;
 import com.intellij.ide.DataManager;
+import com.intellij.openapi.actionSystem.CommonDataKeys;
 import com.intellij.openapi.actionSystem.DataContext;
+import com.intellij.openapi.actionSystem.PlatformCoreDataKeys;
 import com.intellij.openapi.actionSystem.impl.SimpleDataContext;
 import com.intellij.openapi.application.ApplicationManager;
+import com.intellij.openapi.fileEditor.FileEditor;
 import com.intellij.openapi.fileEditor.FileEditorManager;
 import com.intellij.openapi.fileEditor.FileEditorManagerEvent;
 import com.intellij.openapi.project.Project;
@@ -54,6 +57,7 @@ import git4idea.GitUtil;
 import git4idea.branch.GitBranchUtil;
 import git4idea.repo.GitRepository;
 import git4idea.repo.GitRepositoryChangeListener;
+import git4idea.repo.GitRepositoryManager;
 import git4idea.ui.branch.GitBranchWidget;
 import git4idea.GitVcs;
 
@@ -130,7 +134,9 @@ public class GitflowWidget extends GitBranchWidget implements GitRepositoryChang
         }
 
         DataContext dataContext = DataManager.getInstance().getDataContext(focusOwner);
-        GitRepository repo = GitBranchUtil.guessRepositoryForOperation(project, dataContext);
+        FileEditor editor = PlatformCoreDataKeys.FILE_EDITOR.getData(dataContext);
+        GitRepository repo = CurrentRepository.find(project, CommonDataKeys.VIRTUAL_FILE.getData(dataContext),
+                editor == null ? null : editor.getFile());
         if (repo == null) {
             return null;
         }
@@ -176,7 +182,7 @@ public class GitflowWidget extends GitBranchWidget implements GitRepositoryChang
      * or missing git-flow, a dialog is shown instead; without a Git repository, a warning.
      */
     void showPopup(@NotNull Consumer<JBPopup> show) {
-        if (GitBranchUtil.getCurrentRepository(project) == null) {
+        if (GitRepositoryManager.getInstance(project).getRepositories().isEmpty()) {
             NotifyUtil.notifyWarning(project, "Gitflow",
                     "This project has no Git repository: the Gitflow actions need one.");
             return;
@@ -256,7 +262,8 @@ public class GitflowWidget extends GitBranchWidget implements GitRepositoryChang
             return;
         }
 
-        GitRepository repo = GitBranchUtil.getCurrentRepository(project);
+        FileEditor editor = FileEditorManager.getInstance(project).getSelectedEditor();
+        GitRepository repo = CurrentRepository.find(project, editor == null ? null : editor.getFile());
         if (repo == null) { // the file is not under version control => display nothing
             emptyTextAndTooltip();
             return;
