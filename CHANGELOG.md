@@ -12,6 +12,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Stop reporting an IDE internal error when the Open Task or Close Task dialog is opened in a project without a Git repository (#4).
 - Stop reporting an IDE internal error from the status bar widget when a project is closed, or another one is opened in the same window (#30).
 - Update the status bar widget's tooltip when switching to a file in another Git repository of the project, instead of keeping the branch and root of the previous one (#31).
+- Stop keeping closed projects in memory until the IDE exits, and stop two open projects that hold the same Git repository from sharing its Gitflow state (#32).
 
 ## [0.9.10] - 2026-12-06
 
