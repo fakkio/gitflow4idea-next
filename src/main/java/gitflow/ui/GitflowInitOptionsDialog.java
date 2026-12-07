@@ -8,6 +8,8 @@ import com.intellij.ui.CollectionComboBoxModel;
 import gitflow.BaseBranchChoices;
 import gitflow.BranchChoice;
 import gitflow.GitflowInitOptions;
+import gitflow.GitflowPrefix;
+import gitflow.PrefixSuggestions;
 import org.jetbrains.annotations.Nullable;
 
 import javax.swing.*;
@@ -35,21 +37,24 @@ public class GitflowInitOptionsDialog extends DialogWrapper {
     private JTextField versionPrefixTextField;
     private JTextField bugfixPrefixTextField;
 
-    private final List<String> localBranches;
     private final BaseBranchChoices baseBranchChoices;
+    private final PrefixSuggestions prefixSuggestions;
     /** The production branch the development choices were last computed for. */
     private String developmentChoicesProduction;
 
     /**
-     * @param originBranches the names of the branches on the origin remote, without the {@code origin/} prefix
+     * @param originBranches    the names of the branches on the origin remote, without the {@code origin/} prefix
+     * @param prefixSuggestions the prefixes git-flow would suggest, prefilled in both configurations
      */
-    public GitflowInitOptionsDialog(Project project, List<String> localBranches, List<String> originBranches) {
+    public GitflowInitOptionsDialog(Project project, List<String> localBranches, List<String> originBranches,
+                                    PrefixSuggestions prefixSuggestions) {
         super(project);
-        this.localBranches = localBranches;
         baseBranchChoices = BaseBranchChoices.of(localBranches, originBranches);
+        this.prefixSuggestions = prefixSuggestions;
 
         setTitle("Options for gitflow init");
         setLocalBranchesComboBox(false);
+        prefillPrefixes();
 
         init();
         productionBranchComboBox.addActionListener(e -> {
@@ -66,51 +71,32 @@ public class GitflowInitOptionsDialog extends DialogWrapper {
         });
     }
 
-    /**
-     * The production branch shown in the default configuration, picked among the local branches only.
-     */
-    private String findBestProductionBranch() {
-        return BaseBranchChoices.of(localBranches, List.of()).preselectedProduction().name();
-    }
-
-    /**
-     * Find the best development branch from existing branches.
-     * Priority: develop > dev > development > staging > "develop" as fallback
-     */
-    private String findBestDevelopmentBranch() {
-        if (localBranches.contains("develop")) return "develop";
-        if (localBranches.contains("dev")) return "dev";
-        if (localBranches.contains("development")) return "development";
-        if (localBranches.contains("staging")) return "staging";
-
-        // Try to find a second branch that's not production
-        String production = findBestProductionBranch();
-        for (String branch : localBranches) {
-            if (!branch.equals(production)) {
-                return branch;
-            }
-        }
-
-        return "develop";
-    }
-
-    private void setLocalBranchesComboBox(boolean isNonDefault){
-        String defaultProduction = findBestProductionBranch();
-        String defaultDevelopment = findBestDevelopmentBranch();
-
-        if (isNonDefault){
+    private void setLocalBranchesComboBox(boolean custom){
+        if (custom){
             // Only the names git-flow accepts: existing branches, or any name in a repository with no branches
             productionBranchComboBox.setModel(new CollectionComboBoxModel<>(new ArrayList<>(baseBranchChoices.productionChoices())));
             productionBranchComboBox.setEditable(baseBranchChoices.isProductionFree());
             productionBranchComboBox.setSelectedItem(baseBranchChoices.preselectedProduction());
             updateDevelopmentChoices();
         } else {
-            // Use smart defaults based on existing branches
-            developmentBranchComboBox.setModel(new CollectionComboBoxModel<>(Collections.singletonList(new BranchChoice(defaultDevelopment, false))));
-            developmentBranchComboBox.setEditable(false);
-            productionBranchComboBox.setModel(new CollectionComboBoxModel<>(Collections.singletonList(new BranchChoice(defaultProduction, false))));
+            // The base branches the custom configuration preselects, set up as they are
+            BranchChoice production = baseBranchChoices.preselectedProduction();
+            BranchChoice development = baseBranchChoices.preselectedDevelopment(production.name());
+            productionBranchComboBox.setModel(new CollectionComboBoxModel<>(Collections.singletonList(production)));
             productionBranchComboBox.setEditable(false);
+            developmentBranchComboBox.setModel(new CollectionComboBoxModel<>(Collections.singletonList(development)));
+            developmentBranchComboBox.setEditable(false);
         }
+    }
+
+    /** Prefills the prefixes git-flow would suggest: as they are set up by the default configuration, or to start from. */
+    private void prefillPrefixes() {
+        featurePrefixTextField.setText(prefixSuggestions.prefill(GitflowPrefix.FEATURE));
+        bugfixPrefixTextField.setText(prefixSuggestions.prefill(GitflowPrefix.BUGFIX));
+        releasePrefixTextField.setText(prefixSuggestions.prefill(GitflowPrefix.RELEASE));
+        hotfixPrefixTextField.setText(prefixSuggestions.prefill(GitflowPrefix.HOTFIX));
+        supportPrefixTextField.setText(prefixSuggestions.prefill(GitflowPrefix.SUPPORT));
+        versionPrefixTextField.setText(prefixSuggestions.prefill(GitflowPrefix.VERSION_TAG));
     }
 
     /**
@@ -130,6 +116,10 @@ public class GitflowInitOptionsDialog extends DialogWrapper {
 
     private void enableFields(boolean enable) {
         setLocalBranchesComboBox(enable);
+        if (!enable) {
+            // Back to the default configuration: drop the prefixes typed in the custom one
+            prefillPrefixes();
+        }
 
         productionBranchComboBox.setEnabled(enable);
         developmentBranchComboBox.setEnabled(enable);
@@ -150,7 +140,6 @@ public class GitflowInitOptionsDialog extends DialogWrapper {
     {
         GitflowInitOptions options = new GitflowInitOptions();
 
-        options.setUseDefaults(!useNonDefaultConfigurationCheckBox.isSelected());
         BranchChoice production = selectedChoice(productionBranchComboBox);
         options.setProductionBranch(production.name());
         options.setProductionBranchOnlyOnOrigin(production.onlyOnOrigin());

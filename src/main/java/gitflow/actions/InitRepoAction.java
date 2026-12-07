@@ -3,6 +3,7 @@ package gitflow.actions;
 import com.intellij.openapi.actionSystem.AnActionEvent;
 import com.intellij.openapi.application.ApplicationManager;
 import com.intellij.openapi.progress.ProgressIndicator;
+import com.intellij.openapi.progress.ProgressManager;
 import com.intellij.openapi.progress.Task;
 import com.intellij.openapi.util.Key;
 import git4idea.commands.GitCommandResult;
@@ -11,6 +12,7 @@ import gitflow.GitflowBranchUtil;
 import gitflow.GitflowBranchUtilManager;
 import gitflow.GitflowConfigUtil;
 import gitflow.GitflowInitOptions;
+import gitflow.PrefixSuggestions;
 import gitflow.ui.GitflowInitOptionsDialog;
 import gitflow.ui.NotifyUtil;
 import org.jetbrains.annotations.NotNull;
@@ -50,8 +52,12 @@ public class InitRepoAction extends GitflowAction {
     public void actionPerformed(AnActionEvent e) {
         super.actionPerformed(e);
 
+        // git config runs git, which must not run on the EDT
+        PrefixSuggestions prefixSuggestions = ProgressManager.getInstance().runProcessWithProgressSynchronously(
+                () -> GitflowConfigUtil.readPrefixSuggestions(myProject, myRepo.getRoot()),
+                "Reading git-flow prefixes", false, myProject);
         GitflowInitOptionsDialog optionsDialog = new GitflowInitOptionsDialog(myProject,
-                branchUtil.getLocalBranchNames(), branchUtil.getOriginBranchNames());
+                branchUtil.getLocalBranchNames(), branchUtil.getOriginBranchNames(), prefixSuggestions);
         optionsDialog.show();
 
         if(optionsDialog.isOK()) {

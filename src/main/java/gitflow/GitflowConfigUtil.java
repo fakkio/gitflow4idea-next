@@ -4,6 +4,10 @@ import com.intellij.openapi.project.Project;
 import com.intellij.openapi.util.Disposer;
 import com.intellij.openapi.vcs.VcsException;
 import com.intellij.openapi.vfs.VirtualFile;
+import git4idea.commands.Git;
+import git4idea.commands.GitCommand;
+import git4idea.commands.GitCommandResult;
+import git4idea.commands.GitLineHandler;
 import git4idea.config.GitConfigUtil;
 import git4idea.repo.GitRepository;
 import gitflow.ui.NotifyUtil;
@@ -107,6 +111,36 @@ public class GitflowConfigUtil {
         }
 
         return instance;
+    }
+
+    /**
+     * The prefixes git-flow would suggest when it sets up a repository: those of the system git config, then of the
+     * global one. Runs git, so it must not be called from the EDT.
+     */
+    public static PrefixSuggestions readPrefixSuggestions(@NotNull Project project, @NotNull VirtualFile root) {
+        return PrefixSuggestions.of(readPrefixes(project, root, "--system"), readPrefixes(project, root, "--global"));
+    }
+
+    /** The {@code gitflow.prefix.*} values of one git config scope, by key; none when git fails to read them. */
+    private static Map<String, String> readPrefixes(Project project, VirtualFile root, String scope) {
+        GitLineHandler h = new GitLineHandler(project, root, GitCommand.CONFIG);
+        h.setSilent(true);
+        h.addParameters(scope, "--null", "--get-regexp", "^gitflow\\.prefix\\.");
+        GitCommandResult result = Git.getInstance().runCommand(h);
+
+        Map<String, String> values = new HashMap<>();
+        // Exit code 1 when no key matches, or the scope has no config file
+        if (!result.success()) {
+            return values;
+        }
+        // Each entry is the key, a newline and the value, ended by a NUL
+        for (String entry : result.getOutputAsJoinedString().split("\u0000")) {
+            int newline = entry.indexOf('\n');
+            if (newline > 0) {
+                values.put(entry.substring(0, newline).trim(), entry.substring(newline + 1));
+            }
+        }
+        return values;
     }
 
     GitflowConfigUtil(Project project_, GitRepository repo_){

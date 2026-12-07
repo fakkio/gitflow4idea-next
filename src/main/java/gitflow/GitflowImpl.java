@@ -53,49 +53,41 @@ public class GitflowImpl extends GitImpl implements Gitflow {
 
     public GitCommandResult initRepo(@NotNull GitRepository repository,
                                      GitflowInitOptions initOptions, @Nullable GitLineHandlerListener... listeners) {
-        return callInit(repository, initOptions, false, listeners);
+        return callInit(repository, initOptions, listeners);
     }
 
     public GitCommandResult reInitRepo(@NotNull GitRepository repository,
             GitflowInitOptions initOptions,
             @Nullable GitLineHandlerListener... listeners) {
-        return callInit(repository, initOptions, true, listeners);
+        return callInit(repository, initOptions, listeners);
     }
 
+    /**
+     * Sets up the repository with exactly the base branches and prefixes of the options, answering git-flow's prompts
+     * rather than letting it guess them. Always forced, init included: without it AVH git-flow skips the prompt of
+     * every key it can already read, global config included, and keeps that value.
+     */
     private GitCommandResult callInit(@NotNull GitRepository repository,
-            GitflowInitOptions initOptions, boolean reInit,
+            GitflowInitOptions initOptions,
             @Nullable GitLineHandlerListener[] listeners) {
-        if (!initOptions.isUseDefaults()) {
-            GitCommandResult created = createBaseBranchesOnlyOnOrigin(repository, initOptions, listeners);
-            if (created != null) {
-                return created;
-            }
+        GitCommandResult created = createBaseBranchesOnlyOnOrigin(repository, initOptions, listeners);
+        if (created != null) {
+            return created;
         }
 
-        GitLineHandler h;
-        if (initOptions.isUseDefaults()) {
-            h = new GitLineHandler(repository.getProject(), repository.getRoot(), GitflowCommand());
-        } else {
-            h = new GitInitLineHandler(initOptions, repository.getProject(),
-                    repository.getRoot(), GitflowCommand());
-        }
+        GitLineHandler h = new GitInitLineHandler(initOptions, repository.getProject(),
+                repository.getRoot(), GitflowCommand());
 
         h.setSilent(false);
         h.setStdoutSuppressed(false);
         h.setStderrSuppressed(false);
 
-        h.addParameters("init");
+        h.addParameters("init", "-f");
 
-        if (initOptions.isUseDefaults()) {
-            h.addParameters("-d");
-        } else {
+        if (listeners != null) {
             for (GitLineHandlerListener listener : listeners) {
                 h.addLineListener(listener);
             }
-        }
-
-        if (reInit) {
-            h.addParameters("-f");
         }
 
         return runCommand(h);

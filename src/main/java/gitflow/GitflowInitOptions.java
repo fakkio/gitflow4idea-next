@@ -1,10 +1,11 @@
 package gitflow;
 
 /**
+ * The base branches and prefixes to set up a repository with, whether from the default or the custom configuration.
+ *
  * @author Andreas Vogler (Andreas.Vogler@geneon.de)
  */
 public class GitflowInitOptions {
-    private boolean useDefaults;
     private String productionBranch;
     private boolean productionBranchOnlyOnOrigin;
     private String developmentBranch;
@@ -15,14 +16,6 @@ public class GitflowInitOptions {
     private String bugfixPrefix;
     private String supportPrefix;
     private String versionPrefix;
-
-    public boolean isUseDefaults() {
-        return useDefaults;
-    }
-
-    public void setUseDefaults(boolean useDefaults) {
-        this.useDefaults = useDefaults;
-    }
 
     public String getProductionBranch() {
         return productionBranch;
