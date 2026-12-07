@@ -102,7 +102,8 @@ public class GitflowImpl extends GitImpl implements Gitflow {
     }
 
     /**
-     * Creates locally the base branches chosen among those only on origin.
+     * Creates locally the base branches chosen among those only on origin, and switches to the development branch, as
+     * git-flow does when it creates that branch itself.
      *
      * @return the result of the first creation that failed, or null when none did
      */
@@ -110,13 +111,13 @@ public class GitflowImpl extends GitImpl implements Gitflow {
     private GitCommandResult createBaseBranchesOnlyOnOrigin(@NotNull GitRepository repository,
             GitflowInitOptions initOptions, @Nullable GitLineHandlerListener[] listeners) {
         if (initOptions.isProductionBranchOnlyOnOrigin()) {
-            GitCommandResult created = createLocalBranchFromOrigin(repository, initOptions.getProductionBranch(), listeners);
+            GitCommandResult created = createLocalBranchFromOrigin(repository, initOptions.getProductionBranch(), false, listeners);
             if (!created.success()) {
                 return created;
             }
         }
         if (initOptions.isDevelopmentBranchOnlyOnOrigin()) {
-            GitCommandResult created = createLocalBranchFromOrigin(repository, initOptions.getDevelopmentBranch(), listeners);
+            GitCommandResult created = createLocalBranchFromOrigin(repository, initOptions.getDevelopmentBranch(), true, listeners);
             if (!created.success()) {
                 return created;
             }
@@ -127,10 +128,18 @@ public class GitflowImpl extends GitImpl implements Gitflow {
     /**
      * Creates a local branch from the branch of the same name on origin. AVH git-flow would do it on its own, but
      * git-flow-next creates a branch it does not find locally from HEAD instead.
+     *
+     * @param switchTo whether to switch to the new branch
      */
     private GitCommandResult createLocalBranchFromOrigin(@NotNull GitRepository repository, @NotNull String branch,
-            @Nullable GitLineHandlerListener[] listeners) {
-        GitLineHandler h = new GitLineHandler(repository.getProject(), repository.getRoot(), GitCommand.BRANCH);
+            boolean switchTo, @Nullable GitLineHandlerListener[] listeners) {
+        GitLineHandler h;
+        if (switchTo) {
+            h = new GitLineHandler(repository.getProject(), repository.getRoot(), GitCommand.CHECKOUT);
+            h.addParameters("-b");
+        } else {
+            h = new GitLineHandler(repository.getProject(), repository.getRoot(), GitCommand.BRANCH);
+        }
         h.setSilent(false);
         h.addParameters(branch, GitRemote.ORIGIN + "/" + branch);
         if (listeners != null) {
