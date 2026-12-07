@@ -65,9 +65,9 @@ public class GitflowImpl extends GitImpl implements Gitflow {
     private GitCommandResult callInit(@NotNull GitRepository repository,
             GitflowInitOptions initOptions, boolean reInit,
             @Nullable GitLineHandlerListener[] listeners) {
-        if (!initOptions.isUseDefaults() && initOptions.isProductionBranchOnlyOnOrigin()) {
-            GitCommandResult created = createLocalBranchFromOrigin(repository, initOptions.getProductionBranch(), listeners);
-            if (!created.success()) {
+        if (!initOptions.isUseDefaults()) {
+            GitCommandResult created = createBaseBranchesOnlyOnOrigin(repository, initOptions, listeners);
+            if (created != null) {
                 return created;
             }
         }
@@ -99,6 +99,29 @@ public class GitflowImpl extends GitImpl implements Gitflow {
         }
 
         return runCommand(h);
+    }
+
+    /**
+     * Creates locally the base branches chosen among those only on origin.
+     *
+     * @return the result of the first creation that failed, or null when none did
+     */
+    @Nullable
+    private GitCommandResult createBaseBranchesOnlyOnOrigin(@NotNull GitRepository repository,
+            GitflowInitOptions initOptions, @Nullable GitLineHandlerListener[] listeners) {
+        if (initOptions.isProductionBranchOnlyOnOrigin()) {
+            GitCommandResult created = createLocalBranchFromOrigin(repository, initOptions.getProductionBranch(), listeners);
+            if (!created.success()) {
+                return created;
+            }
+        }
+        if (initOptions.isDevelopmentBranchOnlyOnOrigin()) {
+            GitCommandResult created = createLocalBranchFromOrigin(repository, initOptions.getDevelopmentBranch(), listeners);
+            if (!created.success()) {
+                return created;
+            }
+        }
+        return null;
     }
 
     /**

@@ -13,6 +13,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Stop reporting an IDE internal error from the status bar widget when a project is closed, or another one is opened in the same window (#30).
 - Update the status bar widget's tooltip when switching to a file in another Git repository of the project, instead of keeping the branch and root of the previous one (#31).
 - Stop keeping closed projects in memory until the IDE exits, and keep what the plugin knows of a Git repository's Gitflow branches separate in each open project that holds it (#32).
+- Offer only existing branches, local or on `origin`, as the development branch when initializing a repository with a custom configuration and another local branch remains besides the chosen production branch, so that git-flow no longer fails with "Local branch does not exist"; a branch only on `origin` is shown as `<name> (origin)` and created locally from it. When no other local branch remains, any name can still be typed, with `develop` suggested. The choice follows every change of the production branch (#14).
 
 ## [0.9.10] - 2026-12-06
 

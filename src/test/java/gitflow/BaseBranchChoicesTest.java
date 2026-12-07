@@ -54,6 +54,76 @@ public class BaseBranchChoicesTest {
         assertEquals("main", choices.preselectedProduction().label());
     }
 
+    @Test
+    public void restrictsTheDevelopmentBranchWhenALocalBranchRemainsBesidesAProductionBranchOnlyOnOrigin() {
+        BaseBranchChoices choices = BaseBranchChoices.of(List.of("develop"), List.of("main"));
+
+        assertFalse(choices.isDevelopmentFree("main"));
+        assertEquals(List.of("develop"), labels(choices.developmentChoices("main")));
+        assertEquals("develop", choices.preselectedDevelopment("main").label());
+    }
+
+    @Test
+    public void leavesTheDevelopmentBranchFreeWithTheOtherExistingBranchesAsSuggestionsWhenNoOtherLocalBranchRemains() {
+        BaseBranchChoices choices = BaseBranchChoices.of(List.of("develop"), List.of("main"));
+
+        assertTrue(choices.isDevelopmentFree("develop"));
+        assertEquals(List.of("main (origin)"), labels(choices.developmentChoices("develop")));
+    }
+
+    @Test
+    public void preselectsDevelopWhenTheDevelopmentBranchIsFreeEvenIfNoSuchBranchExists() {
+        BaseBranchChoices choices = BaseBranchChoices.of(List.of("main"), List.of("release"));
+
+        assertEquals("develop", choices.preselectedDevelopment("main").label());
+    }
+
+    @Test
+    public void preselectsDevelopOnOriginWhenTheDevelopmentBranchIsFreeAndDevelopIsOnlyOnOrigin() {
+        BaseBranchChoices choices = BaseBranchChoices.of(List.of("main"), List.of("develop"));
+
+        assertEquals("develop (origin)", choices.preselectedDevelopment("main").label());
+    }
+
+    @Test
+    public void preselectsDevelopBeforeDevDevelopmentAndStagingWhenTheDevelopmentBranchIsRestricted() {
+        BaseBranchChoices choices = BaseBranchChoices.of(List.of("main", "staging", "development", "dev"),
+                List.of("develop"));
+
+        assertEquals("develop (origin)", choices.preselectedDevelopment("main").label());
+    }
+
+    @Test
+    public void preselectsDevBeforeDevelopmentAndStagingWhenTheDevelopmentBranchIsRestricted() {
+        BaseBranchChoices choices = BaseBranchChoices.of(List.of("main", "staging", "development"), List.of("dev"));
+
+        assertEquals("dev (origin)", choices.preselectedDevelopment("main").label());
+    }
+
+    @Test
+    public void preselectsTheFirstOtherBranchWhenTheRestrictedDevelopmentChoicesHaveNoPreferredName() {
+        BaseBranchChoices choices = BaseBranchChoices.of(List.of("main", "next"), List.of("beta"));
+
+        assertEquals("next", choices.preselectedDevelopment("main").label());
+    }
+
+    @Test
+    public void restrictsTheDevelopmentBranchToTheLocalAndOriginOnlyBranchesOtherThanTheProductionBranch() {
+        BaseBranchChoices choices = BaseBranchChoices.of(List.of("main", "next"), List.of("main", "beta", "develop"));
+
+        assertFalse(choices.isDevelopmentFree("main"));
+        assertEquals(List.of("next", "beta (origin)", "develop (origin)"), labels(choices.developmentChoices("main")));
+    }
+
+    @Test
+    public void leavesTheDevelopmentBranchFreeInARepositoryWithNoBranches() {
+        BaseBranchChoices choices = BaseBranchChoices.of(List.of(), List.of());
+
+        assertTrue(choices.isDevelopmentFree("main"));
+        assertEquals(List.of(), labels(choices.developmentChoices("main")));
+        assertEquals("develop", choices.preselectedDevelopment("main").label());
+    }
+
     private static List<String> labels(List<BranchChoice> choices) {
         return choices.stream().map(BranchChoice::label).toList();
     }
