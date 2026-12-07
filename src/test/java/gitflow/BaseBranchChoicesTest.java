@@ -120,8 +120,15 @@ public class BaseBranchChoicesTest {
         BaseBranchChoices choices = BaseBranchChoices.of(List.of(), List.of());
 
         assertTrue(choices.isDevelopmentFree("main"));
-        assertEquals(List.of(), labels(choices.developmentChoices("main")));
+        assertEquals(List.of("develop"), labels(choices.developmentChoices("main")));
         assertEquals("develop", choices.preselectedDevelopment("main").label());
+    }
+
+    @Test
+    public void suggestsDevelopFirstWhenTheDevelopmentBranchIsFree() {
+        BaseBranchChoices choices = BaseBranchChoices.of(List.of("main"), List.of("release"));
+
+        assertEquals(List.of("develop", "release (origin)"), labels(choices.developmentChoices("main")));
     }
 
     private static List<String> labels(List<BranchChoice> choices) {

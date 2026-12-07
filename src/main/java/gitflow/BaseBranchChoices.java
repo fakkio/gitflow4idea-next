@@ -83,17 +83,22 @@ public final class BaseBranchChoices {
      * @param production the name of the chosen production branch
      */
     public boolean isDevelopmentFree(String production) {
-        return developmentChoices(production).stream().allMatch(BranchChoice::onlyOnOrigin);
+        return existingBranchesOtherThan(production).stream().allMatch(BranchChoice::onlyOnOrigin);
     }
 
     /**
-     * The existing branches other than the production branch: the names to pick the development branch from, or
-     * only suggestions when it is free.
+     * The existing branches other than the production branch, to pick the development branch from. When it is free,
+     * only suggestions, led by develop unless that is the production branch.
      *
      * @param production the name of the chosen production branch
      */
     public List<BranchChoice> developmentChoices(String production) {
-        return existingBranches.stream().filter(choice -> !choice.name().equals(production)).toList();
+        List<BranchChoice> others = existingBranchesOtherThan(production);
+        if (!isDevelopmentFree(production) || production.equals(DEVELOPMENT_SUGGESTION)
+                || preferred(List.of(DEVELOPMENT_SUGGESTION), others).isPresent()) {
+            return others;
+        }
+        return Stream.concat(Stream.of(new BranchChoice(DEVELOPMENT_SUGGESTION, false)), others.stream()).toList();
     }
 
     /**
@@ -109,6 +114,10 @@ public final class BaseBranchChoices {
                     .orElse(new BranchChoice(DEVELOPMENT_SUGGESTION, false));
         }
         return preferred(DEVELOPMENT_PRIORITY, choices).orElse(choices.get(0));
+    }
+
+    private List<BranchChoice> existingBranchesOtherThan(String production) {
+        return existingBranches.stream().filter(choice -> !choice.name().equals(production)).toList();
     }
 
     /** The first of the choices named after the earliest of the preferred names. */
