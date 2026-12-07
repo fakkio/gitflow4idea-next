@@ -36,12 +36,12 @@ public final class GitflowInitOutput {
         if (ProcessOutputType.isSystem(outputType)) {
             return;
         }
-        StringBuilder pending = this.pending.computeIfAbsent(outputType, type -> new StringBuilder());
-        pending.append(text);
+        StringBuilder buffer = pending.computeIfAbsent(outputType, type -> new StringBuilder());
+        buffer.append(text);
         int lineEnd;
-        while ((lineEnd = pending.indexOf("\n")) >= 0) {
-            String line = pending.substring(0, lineEnd);
-            pending.delete(0, lineEnd + 1);
+        while ((lineEnd = buffer.indexOf("\n")) >= 0) {
+            String line = buffer.substring(0, lineEnd);
+            buffer.delete(0, lineEnd + 1);
             receiver.onLine(line, outputType);
         }
 
