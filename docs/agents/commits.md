@@ -21,13 +21,16 @@ The full [gitmoji](https://gitmoji.dev/) set, one per commit intent:
 
 | Emoji | Code | Use for |
 |-------|------|---------|
-| 🎉 | `:tada:` | Begin a project |
-| ✨ | `:sparkles:` | Introduce new features |
+| 🎨 | `:art:` | Improve structure / format of the code |
+| ⚡️ | `:zap:` | Improve performance |
+| 🔥 | `:fire:` | Remove code or files |
 | 🐛 | `:bug:` | Fix a bug |
 | 🚑️ | `:ambulance:` | Critical hotfix |
+| ✨ | `:sparkles:` | Introduce new features |
 | 📝 | `:memo:` | Add or update documentation |
 | 🚀 | `:rocket:` | Deploy stuff |
 | 💄 | `:lipstick:` | Add or update UI and style files |
+| 🎉 | `:tada:` | Begin a project |
 | ✅ | `:white_check_mark:` | Add, update, or pass tests |
 | 🔒️ | `:lock:` | Fix security or privacy issues |
 | 🔐 | `:closed_lock_with_key:` | Add or update secrets |
