@@ -1,6 +1,7 @@
 package gitflow;
 
 import com.intellij.execution.process.ProcessOutputType;
+import com.intellij.execution.process.ProcessOutputTypes;
 import com.intellij.openapi.util.Key;
 
 import java.util.ArrayList;
@@ -33,7 +34,7 @@ public final class GitflowInitOutput {
     }
 
     public synchronized void onText(String text, Key outputType) {
-        if (ProcessOutputType.isSystem(outputType)) {
+        if (isSystem(outputType)) {
             return;
         }
         StringBuilder buffer = pending.computeIfAbsent(outputType, type -> new StringBuilder());
@@ -86,6 +87,12 @@ public final class GitflowInitOutput {
             answers.add("");
         }
         return answers;
+    }
+
+    /** The output the IDE adds itself, such as the command line. {@code ProcessOutputType.isSystem(Key)} is not in 242. */
+    private static boolean isSystem(Key outputType) {
+        return outputType instanceof ProcessOutputType
+                && ProcessOutputTypes.SYSTEM.equals(((ProcessOutputType) outputType).getBaseOutputType());
     }
 
     private static boolean containsAnyIgnoreCase(String source, String... needles) {
