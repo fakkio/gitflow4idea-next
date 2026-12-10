@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- After resolving the merge conflicts of a release being finished, finish it in its own repository rather than the current file's one, in projects with several repositories, and without asking to confirm again (#6).
+
 ## [0.10.0] - 2026-12-10
 
 ### Added
