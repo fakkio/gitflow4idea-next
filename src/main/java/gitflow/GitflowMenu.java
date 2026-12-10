@@ -36,6 +36,6 @@ public class GitflowMenu extends ActionGroup {
         GitflowPopupGroup popupGroup = new GitflowPopupGroup(project, true,
                 GitBranchUtil.guessRepositoryForOperation(project, anActionEvent.getDataContext()));
 
-        return popupGroup.getActionGroup().getChildren(anActionEvent);
+        return popupGroup.getActionGroup().getChildActionsOrStubs();
     }
 }
