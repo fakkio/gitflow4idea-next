@@ -111,5 +111,6 @@
         <notificationGroup  id="Gitflow Errors WINDOW" displayType="TOOL_WINDOW" toolWindowId="Version Control" isLogByDefault="true"/>
         <notificationGroup  id="Gitflow Errors STICKY" displayType="STICKY_BALLOON" isLogByDefault="true"/>
         <notificationGroup id="Gitflow Notifications" displayType="BALLOON" isLogByDefault="true"/>
+        <errorHandler implementation="gitflow.GitflowErrorReportSubmitter"/>
     </extensions>
 </idea-plugin>

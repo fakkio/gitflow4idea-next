@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- Report the plugin's errors from the IDE Internal Errors dialog: its report button now opens a new GitHub issue in the browser, with the plugin version, the IDE build, the operating system, your description and the stack trace filled in, for you to review and submit. Local paths and project names are left out, and nothing is sent from the IDE. When no browser opens, the issue text is copied to the clipboard (#19).
+
 ### Changed
 - Show "Gitflow" or "No Gitflow" in the status bar widget sooner after a repository change where starting a process is slow, by reading the repository's Gitflow configuration with a single git process instead of about a dozen (#18).
 
