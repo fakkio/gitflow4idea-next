@@ -15,7 +15,7 @@ repositories {
 }
 
 group = "com.github.fakkio"
-version = "0.9.11"
+version = "0.10.0"
 
 // Platform to compile against. Pass -PplatformLocalPath=<IDE install dir> to reuse a
 // locally installed IDE instead of downloading one.
@@ -157,8 +157,10 @@ intellijPlatform {
             <p>Source code and issue tracker: <a href="https://github.com/fakkio/gitflow4idea-next">github.com/fakkio/gitflow4idea-next</a></p>
         """
         changeNotes = """
-            <H2>Changelog for 0.9.11</H2>
+            <H2>Changelog for 0.10.0</H2>
             <ul>
+              <li>Report the plugin's errors from the IDE Internal Errors dialog: its report button now opens a new GitHub issue in the browser, with the plugin version, the IDE build, the operating system, your description and the stack trace filled in, for you to review and submit. Local paths and project names are left out, and nothing is sent from the IDE. When no browser can be opened, the issue text is copied to the clipboard and a notification says so #19</li>
+              <li>Show "Gitflow" or "No Gitflow" in the status bar widget sooner after a repository change where starting a process is slow, by reading the repository's Gitflow configuration with a single git process instead of about a dozen #18</li>
               <li>Stop logging "Slow operations are prohibited on EDT" in older IDEs such as IntelliJ IDEA 2024.2, when the Open Task dialog is opened #4</li>
               <li>Stop reporting an IDE internal error when the Open Task or Close Task dialog is opened in a project without a Git repository #4</li>
               <li>Stop reporting an IDE internal error from the status bar widget when a project is closed, or another one is opened in the same window #30</li>

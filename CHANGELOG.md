@@ -7,13 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.10.0] - 2026-12-10
+
 ### Added
 - Report the plugin's errors from the IDE Internal Errors dialog: its report button now opens a new GitHub issue in the browser, with the plugin version, the IDE build, the operating system, your description and the stack trace filled in, for you to review and submit. Local paths and project names are left out, and nothing is sent from the IDE. When no browser can be opened, the issue text is copied to the clipboard and a notification says so (#19).
 
 ### Changed
 - Show "Gitflow" or "No Gitflow" in the status bar widget sooner after a repository change where starting a process is slow, by reading the repository's Gitflow configuration with a single git process instead of about a dozen (#18).
-
-## [0.9.11] - 2026-12-07
 
 ### Fixed
 - Stop logging "Slow operations are prohibited on EDT" in older IDEs such as IntelliJ IDEA 2024.2, when the Open Task dialog is opened (#4).
@@ -96,8 +96,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Fork Git Flow Integration Plus and rename it to Git Flow Integration Next.
 - Replace the internal and removed platform APIs the plugin was using.
 
-[Unreleased]: https://github.com/fakkio/gitflow4idea-next/compare/v0.9.11...HEAD
-[0.9.11]: https://github.com/fakkio/gitflow4idea-next/compare/v0.9.10...v0.9.11
+[Unreleased]: https://github.com/fakkio/gitflow4idea-next/compare/v0.10.0...HEAD
+[0.10.0]: https://github.com/fakkio/gitflow4idea-next/compare/v0.9.10...v0.10.0
 [0.9.10]: https://github.com/fakkio/gitflow4idea-next/compare/v0.9.9...v0.9.10
 [0.9.9]: https://github.com/fakkio/gitflow4idea-next/compare/v0.9.8...v0.9.9
 [0.9.8]: https://github.com/fakkio/gitflow4idea-next/compare/v0.9.6...v0.9.8
