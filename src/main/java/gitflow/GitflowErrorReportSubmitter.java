@@ -1,7 +1,11 @@
 package gitflow;
 
 import com.intellij.ide.BrowserUtil;
+import com.intellij.ide.DataManager;
+import com.intellij.openapi.actionSystem.CommonDataKeys;
 import com.intellij.openapi.application.ApplicationInfo;
+import com.intellij.openapi.application.ApplicationManager;
+import com.intellij.openapi.application.ModalityState;
 import com.intellij.openapi.diagnostic.ErrorReportSubmitter;
 import com.intellij.openapi.diagnostic.IdeaLoggingEvent;
 import com.intellij.openapi.diagnostic.Logger;
@@ -66,9 +70,14 @@ public final class GitflowErrorReportSubmitter extends ErrorReportSubmitter {
             consumer.consume(new SubmittedReportInfo(SubmissionStatus.NEW_ISSUE));
         } else {
             CopyPasteManager.getInstance().setContents(new StringSelection(report.text()));
-            NotifyUtil.notifyWarning(null, "Could not open the browser",
+            // The error dialog is modal: a balloon shown while it is open never appears, so wait for it to close,
+            // and show it in the dialog's project.
+            Project project = CommonDataKeys.PROJECT.getData(
+                    DataManager.getInstance().getDataContext(parentComponent));
+            ApplicationManager.getApplication().invokeLater(() -> NotifyUtil.notifyWarning(project,
+                    "Could not open the browser",
                     "The issue text was copied to the clipboard: paste it into a new issue at "
-                            + GitflowErrorReport.NEW_ISSUE_URL);
+                            + GitflowErrorReport.NEW_ISSUE_URL), ModalityState.nonModal());
             consumer.consume(new SubmittedReportInfo(SubmissionStatus.FAILED));
         }
         return true;

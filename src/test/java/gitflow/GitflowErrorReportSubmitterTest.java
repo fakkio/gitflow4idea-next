@@ -3,12 +3,12 @@ package gitflow;
 import com.intellij.notification.Notification;
 import com.intellij.notification.NotificationType;
 import com.intellij.notification.Notifications;
-import com.intellij.openapi.application.ApplicationManager;
 import com.intellij.openapi.diagnostic.ErrorReportSubmitter;
 import com.intellij.openapi.diagnostic.IdeaLoggingEvent;
 import com.intellij.openapi.diagnostic.SubmittedReportInfo;
 import com.intellij.openapi.extensions.ExtensionPointName;
 import com.intellij.openapi.ide.CopyPasteManager;
+import com.intellij.testFramework.PlatformTestUtil;
 import com.intellij.testFramework.fixtures.BasePlatformTestCase;
 import org.jetbrains.annotations.NotNull;
 
@@ -38,9 +38,9 @@ public class GitflowErrorReportSubmitterTest extends BasePlatformTestCase {
         assertEquals(SubmittedReportInfo.SubmissionStatus.NEW_ISSUE, reports.get(0).getStatus());
     }
 
-    public void testCopiesTheIssueToTheClipboardAndSaysSoWhenNoBrowserOpens() throws Exception {
+    public void testCopiesTheIssueToTheClipboardAndSaysSoInTheProjectWhenNoBrowserOpens() throws Exception {
         List<Notification> notifications = new ArrayList<>();
-        ApplicationManager.getApplication().getMessageBus().connect(getTestRootDisposable())
+        getProject().getMessageBus().connect(getTestRootDisposable())
                 .subscribe(Notifications.TOPIC, new Notifications() {
                     @Override
                     public void notify(@NotNull Notification notification) {
@@ -50,6 +50,8 @@ public class GitflowErrorReportSubmitterTest extends BasePlatformTestCase {
         GitflowErrorReportSubmitter submitter = submitterWhoseBrowser(false);
 
         boolean accepted = submitter.submit(new IdeaLoggingEvent[]{event()}, "It broke", new JPanel(), reports::add);
+
+        PlatformTestUtil.dispatchAllInvocationEventsInIdeEventQueue();
 
         assertTrue(accepted);
         String clipboard = (String) CopyPasteManager.getInstance().getContents(DataFlavor.stringFlavor);
