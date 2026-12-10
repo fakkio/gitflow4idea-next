@@ -1,9 +1,6 @@
 package gitflow.ui;
 
-import com.intellij.openapi.util.Disposer;
-import com.intellij.openapi.util.io.FileUtil;
 import com.intellij.openapi.vcs.ProjectLevelVcsManager;
-import com.intellij.openapi.vfs.LocalFileSystem;
 import com.intellij.openapi.vfs.VirtualFile;
 import git4idea.config.GitVcsSettings;
 import git4idea.repo.GitRepository;
@@ -37,14 +34,14 @@ public class CurrentRepositoryTest extends GitflowTaskPanelTestCase {
     public void testFindsTheOnlyRepositoryWithoutAFile() {
         mapGit(root);
 
-        assertEquals(file(root), rootOf(CurrentRepository.find(getProject())));
+        assertEquals(virtualFile(root), rootOf(CurrentRepository.find(getProject())));
     }
 
     public void testFindsTheRepositoryOfTheFile() throws Exception {
         File other = otherRepository();
         mapGit(root, other);
 
-        assertEquals(file(other), rootOf(CurrentRepository.find(getProject(), file(fileIn(other)))));
+        assertEquals(virtualFile(other), rootOf(CurrentRepository.find(getProject(), virtualFile(fileIn(other)))));
     }
 
     public void testFindsTheNestedRepositoryOfAFileInIt() throws Exception {
@@ -53,42 +50,28 @@ public class CurrentRepositoryTest extends GitflowTaskPanelTestCase {
         gitIn(nested, "init", "-q");
         mapGit(root, nested);
 
-        assertEquals(file(nested), rootOf(CurrentRepository.find(getProject(), file(fileIn(nested)))));
-        assertEquals(file(root), rootOf(CurrentRepository.find(getProject(), file(fileIn(root)))));
+        assertEquals(virtualFile(nested), rootOf(CurrentRepository.find(getProject(), virtualFile(fileIn(nested)))));
+        assertEquals(virtualFile(root), rootOf(CurrentRepository.find(getProject(), virtualFile(fileIn(root)))));
     }
 
     public void testFindsNoRepositoryInAProjectWithoutOne() throws Exception {
-        assertNull(CurrentRepository.find(getProject(), file(fileIn(root))));
+        assertNull(CurrentRepository.find(getProject(), virtualFile(fileIn(root))));
     }
 
     // Git remembers the root of the last operation
     public void testFindsTheRecentRepositoryForAFileOutsideTheRepositories() throws Exception {
         File other = otherRepository();
         mapGit(root, other);
-        File outside = FileUtil.createTempDirectory("outside", null);
-        Disposer.register(getTestRootDisposable(), () -> FileUtil.delete(outside));
-        GitVcsSettings.getInstance(getProject()).setRecentRoot(file(other).getPath());
+        File outside = createTempDirectory("outside");
+        GitVcsSettings.getInstance(getProject()).setRecentRoot(virtualFile(other).getPath());
 
-        assertEquals(file(other), rootOf(CurrentRepository.find(getProject(), file(fileIn(outside)), null)));
+        assertEquals(virtualFile(other), rootOf(CurrentRepository.find(getProject(), virtualFile(fileIn(outside)), null)));
     }
 
     private File otherRepository() throws Exception {
-        File other = FileUtil.createTempDirectory("gitflow-other", null);
-        Disposer.register(getTestRootDisposable(), () -> FileUtil.delete(other));
+        File other = createTempDirectory("gitflow-other");
         gitIn(other, "init", "-q");
         return other;
-    }
-
-    private static File fileIn(File directory) throws Exception {
-        File file = new File(directory, "src/Main.java");
-        FileUtil.writeToFile(file, "class Main {}");
-        return file;
-    }
-
-    private static VirtualFile file(File file) {
-        VirtualFile found = LocalFileSystem.getInstance().refreshAndFindFileByIoFile(file);
-        assertNotNull(file.getPath(), found);
-        return found;
     }
 
     private static VirtualFile rootOf(GitRepository repository) {

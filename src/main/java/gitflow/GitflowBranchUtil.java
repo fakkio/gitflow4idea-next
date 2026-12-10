@@ -22,7 +22,7 @@ import java.util.List;
 public class GitflowBranchUtil {
 
     Project myProject;
-    GitRepository myRepo;
+    final GitRepository myRepo;
 
     private String currentBranchName;
     private String branchnameMaster;

@@ -53,61 +53,85 @@ public class GitflowImpl extends GitImpl implements Gitflow {
 
     public GitCommandResult initRepo(@NotNull GitRepository repository,
                                      GitflowInitOptions initOptions, @Nullable GitLineHandlerListener... listeners) {
-        return callInit(repository, initOptions, false, listeners);
+        return callInit(repository, initOptions, listeners);
     }
 
     public GitCommandResult reInitRepo(@NotNull GitRepository repository,
             GitflowInitOptions initOptions,
             @Nullable GitLineHandlerListener... listeners) {
-        return callInit(repository, initOptions, true, listeners);
+        return callInit(repository, initOptions, listeners);
     }
 
+    /**
+     * Sets up the repository with exactly the base branches and prefixes of the options, answering git-flow's prompts
+     * rather than letting it guess them. Always forced, init included: without it AVH git-flow skips the prompt of
+     * every key it can already read, global config included, and keeps that value.
+     */
     private GitCommandResult callInit(@NotNull GitRepository repository,
-            GitflowInitOptions initOptions, boolean reInit,
+            GitflowInitOptions initOptions,
             @Nullable GitLineHandlerListener[] listeners) {
-        if (!initOptions.isUseDefaults() && initOptions.isProductionBranchOnlyOnOrigin()) {
-            GitCommandResult created = createLocalBranchFromOrigin(repository, initOptions.getProductionBranch(), listeners);
-            if (!created.success()) {
-                return created;
-            }
+        GitCommandResult created = createBaseBranchesOnlyOnOrigin(repository, initOptions, listeners);
+        if (created != null) {
+            return created;
         }
 
-        GitLineHandler h;
-        if (initOptions.isUseDefaults()) {
-            h = new GitLineHandler(repository.getProject(), repository.getRoot(), GitflowCommand());
-        } else {
-            h = new GitInitLineHandler(initOptions, repository.getProject(),
-                    repository.getRoot(), GitflowCommand());
-        }
+        GitLineHandler h = new GitInitLineHandler(initOptions, repository.getProject(),
+                repository.getRoot(), GitflowCommand());
 
         h.setSilent(false);
         h.setStdoutSuppressed(false);
         h.setStderrSuppressed(false);
 
-        h.addParameters("init");
+        h.addParameters("init", "-f");
 
-        if (initOptions.isUseDefaults()) {
-            h.addParameters("-d");
-        } else {
+        if (listeners != null) {
             for (GitLineHandlerListener listener : listeners) {
                 h.addLineListener(listener);
             }
-        }
-
-        if (reInit) {
-            h.addParameters("-f");
         }
 
         return runCommand(h);
     }
 
     /**
+     * Creates locally the base branches chosen among those only on origin, and switches to the development branch, as
+     * git-flow does when it creates that branch itself.
+     *
+     * @return the result of the first creation that failed, or null when none did
+     */
+    @Nullable
+    private GitCommandResult createBaseBranchesOnlyOnOrigin(@NotNull GitRepository repository,
+            GitflowInitOptions initOptions, @Nullable GitLineHandlerListener[] listeners) {
+        if (initOptions.isProductionBranchOnlyOnOrigin()) {
+            GitCommandResult created = createLocalBranchFromOrigin(repository, initOptions.getProductionBranch(), false, listeners);
+            if (!created.success()) {
+                return created;
+            }
+        }
+        if (initOptions.isDevelopmentBranchOnlyOnOrigin()) {
+            GitCommandResult created = createLocalBranchFromOrigin(repository, initOptions.getDevelopmentBranch(), true, listeners);
+            if (!created.success()) {
+                return created;
+            }
+        }
+        return null;
+    }
+
+    /**
      * Creates a local branch from the branch of the same name on origin. AVH git-flow would do it on its own, but
      * git-flow-next creates a branch it does not find locally from HEAD instead.
+     *
+     * @param switchTo whether to switch to the new branch
      */
     private GitCommandResult createLocalBranchFromOrigin(@NotNull GitRepository repository, @NotNull String branch,
-            @Nullable GitLineHandlerListener[] listeners) {
-        GitLineHandler h = new GitLineHandler(repository.getProject(), repository.getRoot(), GitCommand.BRANCH);
+            boolean switchTo, @Nullable GitLineHandlerListener[] listeners) {
+        GitLineHandler h;
+        if (switchTo) {
+            h = new GitLineHandler(repository.getProject(), repository.getRoot(), GitCommand.CHECKOUT);
+            h.addParameters("-b");
+        } else {
+            h = new GitLineHandler(repository.getProject(), repository.getRoot(), GitCommand.BRANCH);
+        }
         h.setSilent(false);
         h.addParameters(branch, GitRemote.ORIGIN + "/" + branch);
         if (listeners != null) {

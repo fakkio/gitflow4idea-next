@@ -22,15 +22,15 @@ import com.intellij.openapi.actionSystem.DataContext;
 import com.intellij.openapi.actionSystem.PlatformCoreDataKeys;
 import com.intellij.openapi.actionSystem.impl.SimpleDataContext;
 import com.intellij.openapi.application.ApplicationManager;
+import com.intellij.openapi.application.ReadAction;
 import com.intellij.openapi.fileEditor.FileEditor;
-import com.intellij.openapi.fileEditor.FileEditorManager;
 import com.intellij.openapi.fileEditor.FileEditorManagerEvent;
+import com.intellij.openapi.fileEditor.FileEditorManagerListener;
 import com.intellij.openapi.project.Project;
 import com.intellij.openapi.ui.MessageDialogBuilder;
 import com.intellij.openapi.ui.Messages;
 import com.intellij.openapi.ui.popup.JBPopup;
 import com.intellij.openapi.ui.popup.JBPopupFactory;
-import com.intellij.openapi.vfs.VirtualFile;
 import com.intellij.openapi.wm.IdeFocusManager;
 import com.intellij.openapi.wm.StatusBar;
 import com.intellij.openapi.wm.StatusBarWidget;
@@ -38,6 +38,7 @@ import com.intellij.openapi.wm.WindowManager;
 import com.intellij.openapi.wm.impl.status.EditorBasedWidget;
 import com.intellij.ui.awt.RelativePoint;
 import com.intellij.util.Consumer;
+import com.intellij.util.messages.MessageBusConnection;
 import com.intellij.openapi.vcs.VcsRoot;
 import com.intellij.openapi.vcs.ProjectLevelVcsManager;
 
@@ -77,7 +78,15 @@ public class GitflowWidget extends GitBranchWidget implements GitRepositoryChang
     public GitflowWidget(@NotNull Project project) {
         super(project);
         this.project = project;
-        project.getMessageBus().connect(this).subscribe(GitRepository.GIT_REPO_CHANGE, this);
+        MessageBusConnection connection = project.getMessageBus().connect(this);
+        connection.subscribe(GitRepository.GIT_REPO_CHANGE, this);
+        // The parent widget redraws on a selection change, but this widget's text and tooltip are its own
+        connection.subscribe(FileEditorManagerListener.FILE_EDITOR_MANAGER, new FileEditorManagerListener() {
+            @Override
+            public void selectionChanged(@NotNull FileEditorManagerEvent event) {
+                selectedEditorChanged();
+            }
+        });
     }
 
     @Override
@@ -96,23 +105,11 @@ public class GitflowWidget extends GitBranchWidget implements GitRepositoryChang
         return this;
     }
 
-//    @Override
-    public void selectionChanged(FileEditorManagerEvent event) {
-        //updateAsync();
-    }
-
-//    @Override
-    public void fileOpened(FileEditorManager source, VirtualFile file) {
-        //updateAsync();
-    }
-
-//    @Override
-    public void fileClosed(FileEditorManager source, VirtualFile file) {
-        //updateAsync();
-    }
-
     @Override
     public void repositoryChanged(@NotNull GitRepository repository) {
+        if (project.isDisposed()) {
+            return;
+        }
         initVersionCheck();
         updateAsync();
     }
@@ -150,10 +147,14 @@ public class GitflowWidget extends GitBranchWidget implements GitRepositoryChang
     @NotNull
     @Override
     public String getSelectedValue() {
-        if (GitflowVersionTester.forProject(project).isMissing()) {
+        GitflowVersionTester versionTester = versionTester();
+        if (versionTester == null) {
+            return "";
+        }
+        if (versionTester.isMissing()) {
             return "Git Flow Not Found";
         }
-        if (getHasVersionBeenTested() && !getIsSupportedVersion()) {
+        if (versionTester.hasVersionBeenTested() && !versionTester.isSupportedVersion()) {
             return "Unsupported Git Flow Version";
         }
         return myText;
@@ -161,6 +162,9 @@ public class GitflowWidget extends GitBranchWidget implements GitRepositoryChang
 
     @Override
     public String getTooltipText() {
+        if (versionTester() == null) {
+            return "";
+        }
         if (!getIsSupportedVersion()) {
             return "Click for details";
         }
@@ -182,6 +186,9 @@ public class GitflowWidget extends GitBranchWidget implements GitRepositoryChang
      * or missing git-flow, a dialog is shown instead; without a Git repository, a warning.
      */
     void showPopup(@NotNull Consumer<JBPopup> show) {
+        if (project.isDisposed()) {
+            return;
+        }
         if (GitRepositoryManager.getInstance(project).getRepositories().isEmpty()) {
             NotifyUtil.notifyWarning(project, "Gitflow",
                     "This project has no Git repository: the Gitflow actions need one.");
@@ -238,10 +245,7 @@ public class GitflowWidget extends GitBranchWidget implements GitRepositoryChang
 
                     ApplicationManager.getApplication().invokeLater(() -> {
                         update();
-
-                        if (myStatusBar != null) {
-                            myStatusBar.updateWidget(ID());
-                        }
+                        redraw();
                     }, project.getDisposed());
                 }
             } finally {
@@ -254,30 +258,51 @@ public class GitflowWidget extends GitBranchWidget implements GitRepositoryChang
         });
     }
 
-    private void update() {
+    private void selectedEditorChanged() {
+        // The refresh loads the gitflow state of every repository: git runs only for one not loaded yet
+        boolean loaded = update();
+        if (!loaded) {
+            updateAsync();
+        }
+        redraw();
+    }
+
+    private void redraw() {
+        if (myStatusBar != null) {
+            myStatusBar.updateWidget(ID());
+        }
+    }
+
+    /**
+     * Sets the text and tooltip for the repository of the selected editor, from the gitflow state already loaded.
+     *
+     * @return false if that repository's gitflow state is not loaded yet; true otherwise, also when there is
+     * nothing to show
+     */
+    private boolean update() {
         Project project = getProject();
 
-        if (project == null) {
+        if (project == null || project.isDisposed()) {
             emptyTextAndTooltip();
-            return;
+            return true;
         }
 
-        FileEditor editor = FileEditorManager.getInstance(project).getSelectedEditor();
-        GitRepository repo = CurrentRepository.find(project, editor == null ? null : editor.getFile());
+        GitRepository repo = CurrentRepository.ofSelectedEditor(project);
         if (repo == null) { // the file is not under version control => display nothing
             emptyTextAndTooltip();
-            return;
+            return true;
         }
 
         GitflowBranchUtil gitflowBranchUtil = GitflowBranchUtilManager.getBranchUtil(repo);
         if (gitflowBranchUtil == null) { // not loaded yet: the background refresh will update the widget
             emptyTextAndTooltip();
-            return;
+            return false;
         }
         boolean hasGitflow = gitflowBranchUtil.hasGitflow();
 
         myText = hasGitflow ? "Gitflow" : "No Gitflow";
         myTooltip = getDisplayableBranchTooltip(repo);
+        return true;
     }
 
     private void emptyTextAndTooltip() {
@@ -343,34 +368,49 @@ public class GitflowWidget extends GitBranchWidget implements GitRepositoryChang
     }
 
     public boolean getIsSupportedVersion(){
-        GitflowVersionTester versionTester = GitflowVersionTester.forProject(project);
-        return versionTester.hasVersionBeenTested() && versionTester.isSupportedVersion();
+        GitflowVersionTester versionTester = versionTester();
+        return versionTester != null && versionTester.hasVersionBeenTested() && versionTester.isSupportedVersion();
     }
 
     public boolean getHasVersionBeenTested(){
-        return GitflowVersionTester.forProject(project).hasVersionBeenTested();
+        GitflowVersionTester versionTester = versionTester();
+        return versionTester != null && versionTester.hasVersionBeenTested();
+    }
+
+    /**
+     * @return the project's git-flow version check, or null once the project is closed: the status bar can
+     * redraw the widget once more after that, and the project's services are gone by then
+     */
+    @Nullable
+    private GitflowVersionTester versionTester() {
+        return project.isDisposed() ? null : GitflowVersionTester.forProject(project);
     }
 
     private void initVersionCheck(){
+        // Looked up here, as the project can be closed before the thread reads it
+        GitflowVersionTester versionTester = versionTester();
+        if (versionTester == null) {
+            return;
+        }
 
         // init the gitflow cli version check in a new thread and not on the EDT
-        String version = GitflowVersionTester.forProject(project).getVersion();
+        String version = versionTester.getVersion();
         if (version == null) {
             final Runnable runnable = new Runnable() {
                 @Override
                 public void run() {
-                    if (project.isDisposed()) {
-                        return;
-                    }
-                    VcsRoot[] vcsRoots = ProjectLevelVcsManager.getInstance(project).getAllVcsRoots();
-                    if (vcsRoots.length > 0 && vcsRoots[0].getVcs() instanceof GitVcs) {
-                        GitflowVersionTester.forProject(project).init();
+                    // The project is not disposed while the read action runs
+                    boolean gitRoot = ReadAction.compute(() -> {
+                        if (project.isDisposed()) {
+                            return false;
+                        }
+                        VcsRoot[] vcsRoots = ProjectLevelVcsManager.getInstance(project).getAllVcsRoots();
+                        return vcsRoots.length > 0 && vcsRoots[0].getVcs() instanceof GitVcs;
+                    });
+                    if (gitRoot) {
+                        versionTester.init();
                         // show the outcome of the check without waiting for the next refresh
-                        ApplicationManager.getApplication().invokeLater(() -> {
-                            if (myStatusBar != null) {
-                                myStatusBar.updateWidget(ID());
-                            }
-                        }, project.getDisposed());
+                        ApplicationManager.getApplication().invokeLater(() -> redraw(), project.getDisposed());
                     }
 
                 }

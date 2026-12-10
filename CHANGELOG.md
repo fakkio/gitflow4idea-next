@@ -7,6 +7,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.10.0] - 2026-12-10
+
+### Added
+- Report the plugin's errors from the IDE Internal Errors dialog: its report button now opens a new GitHub issue in the browser, with the plugin version, the IDE build, the operating system, your description and the stack trace filled in, for you to review and submit. Local paths and project names are left out, and nothing is sent from the IDE. When no browser can be opened, the issue text is copied to the clipboard and a notification says so (#19).
+
+### Changed
+- Show "Gitflow" or "No Gitflow" in the status bar widget sooner after a repository change where starting a process is slow, by reading the repository's Gitflow configuration with a single git process instead of about a dozen (#18).
+
+### Fixed
+- Stop logging "Slow operations are prohibited on EDT" in older IDEs such as IntelliJ IDEA 2024.2, when the Open Task dialog is opened (#4).
+- Stop reporting an IDE internal error when the Open Task or Close Task dialog is opened in a project without a Git repository (#4).
+- Stop reporting an IDE internal error from the status bar widget when a project is closed, or another one is opened in the same window (#30).
+- Update the status bar widget's tooltip when switching to a file in another Git repository of the project, instead of keeping the branch and root of the previous one (#31).
+- Stop keeping closed projects in memory until the IDE exits, and keep what the plugin knows of a Git repository's Gitflow branches separate in each open project that holds it (#32).
+- Offer only existing branches, local or on `origin`, as the development branch when initializing a repository with a custom configuration and another local branch remains besides the chosen production branch, so that git-flow no longer fails with "Local branch does not exist"; a branch only on `origin` is shown as `<name> (origin)` and created locally from it. When no other local branch remains, any name can still be typed, with `develop` suggested. The choice follows every change of the production branch (#14).
+- Initialize or re-initialize a repository with the default configuration using exactly the base branches and prefixes the dialog shows, instead of letting git-flow pick its own, which failed with "Local branch does not exist" on repositories such as one with `trunk` and `staging`. The default configuration now shows the base branches the custom one preselects, `origin`-only ones included, and both configurations prefill the prefixes git-flow would suggest from the system or global git config (`gitflow.prefix.*`), falling back to `feature/`, `bugfix/`, `release/`, `hotfix/`, `support/` and an empty version tag prefix (#16).
+- Show git-flow's error, such as `Fatal: Local branch 'prod' does not exist.`, in the notification when initializing or re-initializing a repository fails, instead of only "The Git process exited with the code 1", and show git-flow's output and prompts in the Version Control console, not only the answers the plugin sent (#15).
+
 ## [0.9.10] - 2026-12-06
 
 ### Fixed
@@ -78,7 +96,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Fork Git Flow Integration Plus and rename it to Git Flow Integration Next.
 - Replace the internal and removed platform APIs the plugin was using.
 
-[Unreleased]: https://github.com/fakkio/gitflow4idea-next/compare/v0.9.10...HEAD
+[Unreleased]: https://github.com/fakkio/gitflow4idea-next/compare/v0.10.0...HEAD
+[0.10.0]: https://github.com/fakkio/gitflow4idea-next/compare/v0.9.10...v0.10.0
 [0.9.10]: https://github.com/fakkio/gitflow4idea-next/compare/v0.9.9...v0.9.10
 [0.9.9]: https://github.com/fakkio/gitflow4idea-next/compare/v0.9.8...v0.9.9
 [0.9.8]: https://github.com/fakkio/gitflow4idea-next/compare/v0.9.6...v0.9.8

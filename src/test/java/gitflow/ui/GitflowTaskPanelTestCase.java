@@ -10,6 +10,7 @@ import com.intellij.openapi.vfs.VirtualFile;
 import com.intellij.testFramework.PlatformTestUtil;
 import com.intellij.testFramework.ServiceContainerUtil;
 import com.intellij.testFramework.fixtures.BasePlatformTestCase;
+import com.intellij.util.ui.UIUtil;
 import git4idea.GitVcs;
 import git4idea.commands.GitCommandResult;
 import git4idea.repo.GitRepository;
@@ -21,6 +22,8 @@ import gitflow.GitflowProjectState;
 import gitflow.GitflowState;
 import gitflow.GitflowVersionTester;
 
+import javax.swing.JRadioButton;
+import javax.swing.JTextField;
 import java.io.File;
 import java.lang.reflect.Proxy;
 import java.nio.charset.StandardCharsets;
@@ -38,6 +41,7 @@ import java.util.concurrent.TimeUnit;
 public abstract class GitflowTaskPanelTestCase extends BasePlatformTestCase {
 
     protected final List<String> gitflowCommands = Collections.synchronizedList(new ArrayList<>());
+    protected final List<GitRepository> gitflowRepositories = Collections.synchronizedList(new ArrayList<>());
     protected volatile GitCommandResult gitflowResult = new GitCommandResult(false, 0, List.of(), List.of());
     protected File root;
     protected GitRepository repo;
@@ -46,17 +50,7 @@ public abstract class GitflowTaskPanelTestCase extends BasePlatformTestCase {
     protected void setUp() throws Exception {
         super.setUp();
         root = FileUtil.createTempDirectory("gitflow", null);
-        git("init", "-q");
-        git("symbolic-ref", "HEAD", "refs/heads/master");
-        git("-c", "user.name=test", "-c", "user.email=test@example.com",
-                "commit", "-q", "--allow-empty", "--no-gpg-sign", "-m", "initial");
-        git("branch", "develop");
-        git("config", "gitflow.branch.master", "master");
-        git("config", "gitflow.branch.develop", "develop");
-        for (String type : List.of("feature", "release", "hotfix", "bugfix", "support")) {
-            git("config", "gitflow.prefix." + type, type + "/");
-        }
-        git("config", "gitflow.prefix.versiontag", "v");
+        initGitflow(root);
 
         VirtualFile rootFile = LocalFileSystem.getInstance().refreshAndFindFileByIoFile(root);
         repo = onPooledThread(() -> {
@@ -100,6 +94,56 @@ public abstract class GitflowTaskPanelTestCase extends BasePlatformTestCase {
                 () -> GitRepositoryManager.getInstance(getProject()).getRepositories().size() == roots.length, 30);
     }
 
+    // A repository with master and develop, set up for git-flow
+    protected static void initGitflow(File directory) throws Exception {
+        gitIn(directory, "init", "-q");
+        gitIn(directory, "symbolic-ref", "HEAD", "refs/heads/master");
+        gitIn(directory, "-c", "user.name=test", "-c", "user.email=test@example.com",
+                "commit", "-q", "--allow-empty", "--no-gpg-sign", "-m", "initial");
+        gitIn(directory, "branch", "develop");
+        gitIn(directory, "config", "gitflow.branch.master", "master");
+        gitIn(directory, "config", "gitflow.branch.develop", "develop");
+        for (String type : List.of("feature", "release", "hotfix", "bugfix", "support")) {
+            gitIn(directory, "config", "gitflow.prefix." + type, type + "/");
+        }
+        gitIn(directory, "config", "gitflow.prefix.versiontag", "v");
+    }
+
+    // Starts a feature as the user would in the Open Task dialog
+    protected static void startFeature(GitflowOpenTaskPanel panel, String name) {
+        for (JRadioButton button : UIUtil.findComponentsOfType(panel.getPanel(), JRadioButton.class)) {
+            if (button.getText().equals("Start Feature")) {
+                button.setSelected(true);
+            }
+        }
+        for (JTextField field : UIUtil.findComponentsOfType(panel.getPanel(), JTextField.class)) {
+            if (field.isEnabled()) {
+                field.setText(name);
+            }
+        }
+        panel.commit();
+        PlatformTestUtil.waitForAllBackgroundActivityToCalmDown();
+    }
+
+    // Deleted with the test
+    protected File createTempDirectory(String prefix) throws Exception {
+        File directory = FileUtil.createTempDirectory(prefix, null);
+        Disposer.register(getTestRootDisposable(), () -> FileUtil.delete(directory));
+        return directory;
+    }
+
+    protected static File fileIn(File directory) throws Exception {
+        File file = new File(directory, "src/Main.java");
+        FileUtil.writeToFile(file, "class Main {}");
+        return file;
+    }
+
+    protected static VirtualFile virtualFile(File file) {
+        VirtualFile found = LocalFileSystem.getInstance().refreshAndFindFileByIoFile(file);
+        assertNotNull(file.getPath(), found);
+        return found;
+    }
+
     protected void createBranch(String branch) throws Exception {
         git("branch", branch, "develop");
         updateRepo();
@@ -113,6 +157,7 @@ public abstract class GitflowTaskPanelTestCase extends BasePlatformTestCase {
     }
 
     // Records the git-flow commands, whose arguments are the repository and then the branch name
+    // (`version` takes the project instead)
     private Gitflow recordingGitflow() {
         return (Gitflow) Proxy.newProxyInstance(Gitflow.class.getClassLoader(), new Class<?>[]{Gitflow.class},
                 (proxy, method, args) -> {
@@ -122,6 +167,9 @@ public abstract class GitflowTaskPanelTestCase extends BasePlatformTestCase {
                                 : "recording Gitflow";
                     }
                     gitflowCommands.add(method.getName() + " " + args[1]);
+                    if (args[0] instanceof GitRepository repository) {
+                        gitflowRepositories.add(repository);
+                    }
                     return gitflowResult;
                 });
     }

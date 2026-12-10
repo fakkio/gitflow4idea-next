@@ -15,7 +15,7 @@ repositories {
 }
 
 group = "com.github.fakkio"
-version = "0.9.10"
+version = "0.10.0"
 
 // Platform to compile against. Pass -PplatformLocalPath=<IDE install dir> to reuse a
 // locally installed IDE instead of downloading one.
@@ -157,6 +157,19 @@ intellijPlatform {
             <p>Source code and issue tracker: <a href="https://github.com/fakkio/gitflow4idea-next">github.com/fakkio/gitflow4idea-next</a></p>
         """
         changeNotes = """
+            <H2>Changelog for 0.10.0</H2>
+            <ul>
+              <li>Report the plugin's errors from the IDE Internal Errors dialog: its report button now opens a new GitHub issue in the browser, with the plugin version, the IDE build, the operating system, your description and the stack trace filled in, for you to review and submit. Local paths and project names are left out, and nothing is sent from the IDE. When no browser can be opened, the issue text is copied to the clipboard and a notification says so #19</li>
+              <li>Show "Gitflow" or "No Gitflow" in the status bar widget sooner after a repository change where starting a process is slow, by reading the repository's Gitflow configuration with a single git process instead of about a dozen #18</li>
+              <li>Stop logging "Slow operations are prohibited on EDT" in older IDEs such as IntelliJ IDEA 2024.2, when the Open Task dialog is opened #4</li>
+              <li>Stop reporting an IDE internal error when the Open Task or Close Task dialog is opened in a project without a Git repository #4</li>
+              <li>Stop reporting an IDE internal error from the status bar widget when a project is closed, or another one is opened in the same window #30</li>
+              <li>Update the status bar widget's tooltip when switching to a file in another Git repository of the project, instead of keeping the branch and root of the previous one #31</li>
+              <li>Stop keeping closed projects in memory until the IDE exits, and keep what the plugin knows of a Git repository's Gitflow branches separate in each open project that holds it #32</li>
+              <li>Offer only existing branches, local or on <code>origin</code>, as the development branch when initializing a repository with a custom configuration and another local branch remains besides the chosen production branch, so that git-flow no longer fails with "Local branch does not exist"; a branch only on <code>origin</code> is shown as <code>&lt;name&gt; (origin)</code> and created locally from it. When no other local branch remains, any name can still be typed, with <code>develop</code> suggested. The choice follows every change of the production branch #14</li>
+              <li>Initialize or re-initialize a repository with the default configuration using exactly the base branches and prefixes the dialog shows, instead of letting git-flow pick its own, which failed with "Local branch does not exist" on repositories such as one with <code>trunk</code> and <code>staging</code>. The default configuration now shows the base branches the custom one preselects, <code>origin</code>-only ones included, and both configurations prefill the prefixes git-flow would suggest from the system or global git config (<code>gitflow.prefix.*</code>), falling back to <code>feature/</code>, <code>bugfix/</code>, <code>release/</code>, <code>hotfix/</code>, <code>support/</code> and an empty version tag prefix #16</li>
+              <li>Show git-flow's error, such as <code>Fatal: Local branch 'prod' does not exist.</code>, in the notification when initializing or re-initializing a repository fails, instead of only "The Git process exited with the code 1", and show git-flow's output and prompts in the Version Control console, not only the answers the plugin sent #15</li>
+            </ul>
             <H2>Changelog for 0.9.10</H2>
             <ul>
               <li>Offer only existing branches, local or on <code>origin</code>, as the production branch when initializing a repository that has branches with a custom configuration, so that git-flow no longer fails with "Local branch does not exist"; a branch only on <code>origin</code> is shown as <code>&lt;name&gt; (origin)</code> and created locally from it. In a repository with no branches yet, any name can still be typed #13</li>

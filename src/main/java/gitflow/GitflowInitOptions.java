@@ -1,27 +1,21 @@
 package gitflow;
 
 /**
+ * The base branches and prefixes to set up a repository with, whether from the default or the custom configuration.
+ *
  * @author Andreas Vogler (Andreas.Vogler@geneon.de)
  */
 public class GitflowInitOptions {
-    private boolean useDefaults;
     private String productionBranch;
     private boolean productionBranchOnlyOnOrigin;
     private String developmentBranch;
+    private boolean developmentBranchOnlyOnOrigin;
     private String featurePrefix;
     private String releasePrefix;
     private String hotfixPrefix;
     private String bugfixPrefix;
     private String supportPrefix;
     private String versionPrefix;
-
-    public boolean isUseDefaults() {
-        return useDefaults;
-    }
-
-    public void setUseDefaults(boolean useDefaults) {
-        this.useDefaults = useDefaults;
-    }
 
     public String getProductionBranch() {
         return productionBranch;
@@ -38,6 +32,15 @@ public class GitflowInitOptions {
 
     public void setProductionBranchOnlyOnOrigin(boolean productionBranchOnlyOnOrigin) {
         this.productionBranchOnlyOnOrigin = productionBranchOnlyOnOrigin;
+    }
+
+    /** Whether the development branch exists only on origin, so it must be created locally before git flow init. */
+    public boolean isDevelopmentBranchOnlyOnOrigin() {
+        return developmentBranchOnlyOnOrigin;
+    }
+
+    public void setDevelopmentBranchOnlyOnOrigin(boolean developmentBranchOnlyOnOrigin) {
+        this.developmentBranchOnlyOnOrigin = developmentBranchOnlyOnOrigin;
     }
 
     public String getDevelopmentBranch() {

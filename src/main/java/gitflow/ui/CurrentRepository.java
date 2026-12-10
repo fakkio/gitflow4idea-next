@@ -1,5 +1,7 @@
 package gitflow.ui;
 
+import com.intellij.openapi.fileEditor.FileEditor;
+import com.intellij.openapi.fileEditor.FileEditorManager;
 import com.intellij.openapi.project.Project;
 import com.intellij.openapi.project.ProjectUtil;
 import com.intellij.openapi.vfs.VirtualFile;
@@ -23,6 +25,15 @@ import java.util.Map;
 final class CurrentRepository {
 
     private CurrentRepository() {
+    }
+
+    /**
+     * @return the repository of the file in the selected editor, as {@link #find} does
+     */
+    @Nullable
+    static GitRepository ofSelectedEditor(@NotNull Project project) {
+        FileEditor editor = FileEditorManager.getInstance(project).getSelectedEditor();
+        return find(project, editor == null ? null : editor.getFile());
     }
 
     /**

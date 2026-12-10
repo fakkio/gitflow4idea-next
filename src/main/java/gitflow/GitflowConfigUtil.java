@@ -4,12 +4,20 @@ import com.intellij.openapi.project.Project;
 import com.intellij.openapi.util.Disposer;
 import com.intellij.openapi.vcs.VcsException;
 import com.intellij.openapi.vfs.VirtualFile;
+import git4idea.GitLocalBranch;
+import git4idea.commands.Git;
+import git4idea.commands.GitCommand;
+import git4idea.commands.GitCommandResult;
+import git4idea.commands.GitLineHandler;
 import git4idea.config.GitConfigUtil;
 import git4idea.repo.GitRepository;
 import gitflow.ui.NotifyUtil;
 import org.jetbrains.annotations.NotNull;
 
+import java.util.ArrayList;
+import java.util.Collection;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 /**
@@ -109,107 +117,128 @@ public class GitflowConfigUtil {
         return instance;
     }
 
+    /**
+     * The prefixes git-flow would suggest when it sets up a repository: those of the system git config, then of the
+     * global one. Runs git, so it must not be called from the EDT.
+     */
+    public static PrefixSuggestions readPrefixSuggestions(@NotNull Project project, @NotNull VirtualFile root) {
+        return PrefixSuggestions.of(readPrefixes(project, root, "--system"), readPrefixes(project, root, "--global"));
+    }
+
+    /** The {@code gitflow.prefix.*} values of one git config scope, by key; none when git fails to read them. */
+    private static Map<String, String> readPrefixes(Project project, VirtualFile root, String scope) {
+        GitLineHandler h = new GitLineHandler(project, root, GitCommand.CONFIG);
+        h.setSilent(true);
+        h.addParameters(scope, "--null", "--get-regexp", "^gitflow\\.prefix\\.");
+        GitCommandResult result = Git.getInstance().runCommand(h);
+
+        // Exit code 1 when no key matches, or the scope has no config file
+        if (!result.success()) {
+            return new HashMap<>();
+        }
+        return parseEntries(result.getOutputAsJoinedString());
+    }
+
+    /**
+     * The values in the output of {@code git config --null --get-regexp}, by key. A key listed more than once takes
+     * its last value, and one listed without a value counts as missing.
+     */
+    private static Map<String, String> parseEntries(String output) {
+        Map<String, String> values = new HashMap<>();
+        // Each entry is the key, a newline and the value, ended by a NUL; a key without a value has no newline
+        for (String entry : output.split("\u0000")) {
+            int newline = entry.indexOf('\n');
+            if (newline >= 0) {
+                values.put(entry.substring(0, newline).trim(), entry.substring(newline + 1));
+            } else {
+                values.remove(entry.trim());
+            }
+        }
+        return values;
+    }
+
     GitflowConfigUtil(Project project_, GitRepository repo_){
         project = project_;
         repo = repo_;
     }
 
     /**
-     * Detects git-flow-next branch names by scanning all local branches.
-     * Looks for branches with type=base in git config.
-     * Uses the parent field to distinguish: production (no parent) vs develop (has parent).
+     * Sets the fields from the output of {@code git config --null --get-regexp ^gitflow\.} and the names of the
+     * local branches.
      */
-    private void detectGitflowNextBranches() {
-        VirtualFile root = repo.getRoot();
+    void readFrom(String gitConfigOutput, Collection<String> localBranches) {
+        Map<String, String> entries = parseEntries(gitConfigOutput);
 
-        try {
-            String developCandidate = null;
-            String productionCandidate = null;
-
-            // Get all local branches and check their git config
-            java.util.Collection<git4idea.GitLocalBranch> localBranches = repo.getBranches().getLocalBranches();
-
-            for (git4idea.GitLocalBranch branch : localBranches) {
-                String branchName = branch.getName();
-                String type = GitConfigUtil.getValue(project, root, "gitflow.branch." + branchName + ".type");
-
-                if ("base".equals(type)) {
-                    String parent = GitConfigUtil.getValue(project, root, "gitflow.branch." + branchName + ".parent");
-
-                    if (parent == null || parent.isEmpty()) {
-                        // This is production branch (no parent)
-                        productionCandidate = branchName;
-                    } else {
-                        // This is develop branch (has parent)
-                        developCandidate = branchName;
-                        // Also get production from parent if not found yet
-                        if (productionCandidate == null) {
-                            productionCandidate = parent;
-                        }
-                    }
-                }
-
-                // If we found both, we can stop
-                if (productionCandidate != null && developCandidate != null) {
-                    break;
-                }
-            }
-
-            // Set the values
-            masterBranch = productionCandidate;
-            developBranch = developCandidate;
-
-        } catch (Exception e) {
-            // On error, mark as not initialized
-            masterBranch = null;
-            developBranch = null;
+        detectGitflowNextBranches(entries, localBranches);
+        // If detection didn't find branches, try old AVH format
+        if (masterBranch == null || developBranch == null) {
+            masterBranch = entries.get(BRANCH_MASTER);
+            developBranch = entries.get(BRANCH_DEVELOP);
         }
+
+        // Prefixes: try old format first, then new format
+        featurePrefix = firstSet(entries, PREFIX_FEATURE, BRANCH_FEATURE_PREFIX);
+        releasePrefix = firstSet(entries, PREFIX_RELEASE, BRANCH_RELEASE_PREFIX);
+        hotfixPrefix = firstSet(entries, PREFIX_HOTFIX, BRANCH_HOTFIX_PREFIX);
+        bugfixPrefix = firstSet(entries, PREFIX_BUGFIX, BRANCH_BUGFIX_PREFIX);
+        supportPrefix = firstSet(entries, PREFIX_SUPPORT, BRANCH_SUPPORT_PREFIX);
+        versiontagPrefix = entries.get(PREFIX_VERSIONTAG);
+    }
+
+    private static String firstSet(Map<String, String> entries, String key, String fallbackKey) {
+        String value = entries.get(key);
+        return value != null ? value : entries.get(fallbackKey);
     }
 
     /**
-     * Re-reads the config from git, one process at a time.
+     * Detects git-flow-next base branches among the local branches: those with type=base. The production branch has
+     * no parent, the development branch has one, and its parent names the production branch if no branch did.
+     */
+    private void detectGitflowNextBranches(Map<String, String> entries, Collection<String> localBranches) {
+        String developCandidate = null;
+        String productionCandidate = null;
+
+        for (String branchName : localBranches) {
+            if ("base".equals(entries.get("gitflow.branch." + branchName + ".type"))) {
+                String parent = entries.get("gitflow.branch." + branchName + ".parent");
+
+                if (parent == null || parent.isEmpty()) {
+                    productionCandidate = branchName;
+                } else {
+                    developCandidate = branchName;
+                    if (productionCandidate == null) {
+                        productionCandidate = parent;
+                    }
+                }
+            }
+
+            if (productionCandidate != null && developCandidate != null) {
+                break;
+            }
+        }
+
+        masterBranch = productionCandidate;
+        developBranch = developCandidate;
+    }
+
+    /**
+     * Re-reads the config from git, with a single process.
      * Must not be called from the EDT: it can take seconds where starting a process is slow.
      */
     public void update(){
-        VirtualFile root = repo.getRoot();
+        GitLineHandler h = new GitLineHandler(project, repo.getRoot(), GitCommand.CONFIG);
+        h.setSilent(true);
+        h.addParameters("--null", "--get-regexp", "^gitflow\\.");
+        GitCommandResult result = Git.getInstance().runCommand(h);
 
         try {
-            // Try to detect git-flow-next branches first
-            detectGitflowNextBranches();
-
-            // If detection didn't find branches, try old AVH format
-            if (masterBranch == null || developBranch == null) {
-                masterBranch = GitConfigUtil.getValue(project, root, BRANCH_MASTER);
-                developBranch = GitConfigUtil.getValue(project, root, BRANCH_DEVELOP);
+            // Exit code 1 when no key matches: the repo has no gitflow config
+            String output = result.getExitCode() == 1 ? "" : result.getOutputOrThrow();
+            List<String> localBranches = new ArrayList<>();
+            for (GitLocalBranch branch : repo.getBranches().getLocalBranches()) {
+                localBranches.add(branch.getName());
             }
-
-            // Prefixes: try old format first, then new format
-            featurePrefix = GitConfigUtil.getValue(project, root, PREFIX_FEATURE);
-            if (featurePrefix == null) {
-                featurePrefix = GitConfigUtil.getValue(project, root, BRANCH_FEATURE_PREFIX);
-            }
-
-            releasePrefix = GitConfigUtil.getValue(project, root, PREFIX_RELEASE);
-            if (releasePrefix == null) {
-                releasePrefix = GitConfigUtil.getValue(project, root, BRANCH_RELEASE_PREFIX);
-            }
-
-            hotfixPrefix = GitConfigUtil.getValue(project, root, PREFIX_HOTFIX);
-            if (hotfixPrefix == null) {
-                hotfixPrefix = GitConfigUtil.getValue(project, root, BRANCH_HOTFIX_PREFIX);
-            }
-
-            bugfixPrefix = GitConfigUtil.getValue(project, root, PREFIX_BUGFIX);
-            if (bugfixPrefix == null) {
-                bugfixPrefix = GitConfigUtil.getValue(project, root, BRANCH_BUGFIX_PREFIX);
-            }
-
-            supportPrefix = GitConfigUtil.getValue(project, root, PREFIX_SUPPORT);
-            if (supportPrefix == null) {
-                supportPrefix = GitConfigUtil.getValue(project, root, BRANCH_SUPPORT_PREFIX);
-            }
-
-            versiontagPrefix = GitConfigUtil.getValue(project, root, PREFIX_VERSIONTAG);
+            readFrom(output, localBranches);
         } catch (VcsException e) {
             NotifyUtil.notifyError(project, "Config error", e);
         }

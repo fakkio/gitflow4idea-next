@@ -105,10 +105,12 @@
         <applicationService serviceImplementation="gitflow.GitflowState"/>
         <projectService serviceImplementation="gitflow.GitflowProjectState"/>
         <projectService serviceImplementation="gitflow.GitflowVersionTester"/>
+        <projectService serviceImplementation="gitflow.GitflowBranchUtilManager"/>
         <projectConfigurable instance="gitflow.GitflowConfigurable" displayName="Gitflow"/>
         <statusBarWidgetFactory id="gitflowWidget" implementation="gitflow.ui.GitflowStatusBarWidgetFactory" order="after inspectionProfileWidget"/>
         <notificationGroup  id="Gitflow Errors WINDOW" displayType="TOOL_WINDOW" toolWindowId="Version Control" isLogByDefault="true"/>
         <notificationGroup  id="Gitflow Errors STICKY" displayType="STICKY_BALLOON" isLogByDefault="true"/>
         <notificationGroup id="Gitflow Notifications" displayType="BALLOON" isLogByDefault="true"/>
+        <errorHandler implementation="gitflow.GitflowErrorReportSubmitter"/>
     </extensions>
 </idea-plugin>
