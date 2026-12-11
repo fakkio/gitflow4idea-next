@@ -1,8 +1,15 @@
 package gitflow.actions;
 
 import com.intellij.openapi.actionSystem.AnActionEvent;
+import com.intellij.openapi.progress.ProgressIndicator;
+import com.intellij.openapi.progress.Task;
+import git4idea.commands.GitCommandResult;
 import git4idea.repo.GitRepository;
+import gitflow.ui.NotifyUtil;
 import org.jetbrains.annotations.NotNull;
+
+import java.util.function.Function;
+import java.util.function.Supplier;
 
 public abstract class AbstractBranchAction extends GitflowAction {
     enum BranchType {
@@ -41,6 +48,50 @@ public abstract class AbstractBranchAction extends GitflowAction {
         } else {
             e.getPresentation().setEnabledAndVisible(true);
         }
+    }
+
+    /**
+     * Finishes a branch in the background and reports how it went. When git-flow stops on a merge conflict, opens the
+     * merge tool, and once the user says the merge is complete, runs the same finish again on this instance, so in
+     * the same repository.
+     *
+     * @param branchName     the branch's name without its prefix, the title of the success notification
+     * @param successMessage reads the message to show once the finish succeeds; called before finishing, which
+     *                       deletes the branch and its config
+     * @param finish         runs the git-flow finish with the given listener on its output
+     */
+    void finishInBackground(final String branchName,
+                            final Supplier<String> successMessage,
+                            final Function<GitflowErrorsListener, GitCommandResult> finish) {
+        final GitflowErrorsListener errorLineHandler = new GitflowErrorsListener(myProject);
+
+        new Task.Backgroundable(myProject, "Finishing " + type.name().toLowerCase() + " " + branchName, false) {
+            @Override
+            public void run(@NotNull ProgressIndicator indicator) {
+                String message = successMessage.get();
+
+                GitCommandResult result = finish.apply(errorLineHandler);
+
+                if (result.success()) {
+                    NotifyUtil.notifySuccess(myProject, branchName, message);
+                }
+                else if (!errorLineHandler.hasMergeError) {
+                    // (merge conflicts are handled in onSuccess)
+                    NotifyUtil.notifyError(myProject, "Error", result.getErrorOutputAsJoinedString() + " Please have a look at the Version Control console for more details");
+                }
+
+                myRepo.update();
+            }
+
+            @Override
+            public void onSuccess() {
+                super.onSuccess();
+
+                if (errorLineHandler.hasMergeError && handleMerge(myProject)) {
+                    finishInBackground(branchName, successMessage, finish);
+                }
+            }
+        }.queue();
     }
 
     protected boolean isActionAllowedForBranch() {

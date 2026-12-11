@@ -20,7 +20,8 @@ public class GitflowErrorsListener extends GitflowLineHandler{
         if (line.contains("Not a gitflow-enabled repo yet")) {
             NotifyUtil.notifyError(myProject, "Error", "Not a gitflow-enabled repo yet. Please init git flow");
         }
-        if (line.contains("There were merge conflicts")){
+        // git-flow AVH and gitflow-cjs say the former, git-flow-next the latter
+        if (line.contains("There were merge conflicts") || line.contains("Merge conflict detected")){
             hasMergeError=true;
         }
     }

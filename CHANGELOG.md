@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 - After resolving the merge conflicts of a release being finished, finish it in its own repository rather than the current file's one, in projects with several repositories, and without asking to confirm again (#6).
+- Open the merge tool when finishing a feature, bugfix, release or hotfix stops on a merge conflict with git-flow-next, instead of reporting it as an error, and finish the branch once the merge is completed (#34).
+- Open the merge tool when finishing a hotfix stops on a merge conflict, as finishing a release already did, and finish the hotfix once the merge is completed, with the same tag message and without asking for it again (#34).
 
 ## [0.10.0] - 2026-12-10
 
