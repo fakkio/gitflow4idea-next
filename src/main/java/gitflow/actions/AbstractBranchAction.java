@@ -52,8 +52,8 @@ public abstract class AbstractBranchAction extends GitflowAction {
 
     /**
      * Finishes a branch in the background and reports how it went. When git-flow stops on a merge conflict, opens the
-     * merge tool, and once the user says the merge is complete, runs the same finish again on this instance, so in
-     * the same repository.
+     * merge tool, and once the user says the merge is complete, commits it and runs the same finish again on this
+     * instance, so in the same repository.
      *
      * @param branchName     the branch's name without its prefix, the title of the success notification
      * @param successMessage reads the message to show once the finish succeeds; called before finishing, which
@@ -63,11 +63,23 @@ public abstract class AbstractBranchAction extends GitflowAction {
     void finishInBackground(final String branchName,
                             final Supplier<String> successMessage,
                             final Function<GitflowErrorsListener, GitCommandResult> finish) {
+        finishInBackground(branchName, successMessage, finish, false);
+    }
+
+    private void finishInBackground(final String branchName,
+                                    final Supplier<String> successMessage,
+                                    final Function<GitflowErrorsListener, GitCommandResult> finish,
+                                    final boolean commitMergeFirst) {
         final GitflowErrorsListener errorLineHandler = new GitflowErrorsListener(myProject);
 
         new Task.Backgroundable(myProject, "Finishing " + type.name().toLowerCase() + " " + branchName, false) {
             @Override
             public void run(@NotNull ProgressIndicator indicator) {
+                if (commitMergeFirst && !commitMerge(myProject)) {
+                    myRepo.update();
+                    return;
+                }
+
                 String message = successMessage.get();
 
                 GitCommandResult result = finish.apply(errorLineHandler);
@@ -87,8 +99,9 @@ public abstract class AbstractBranchAction extends GitflowAction {
             public void onSuccess() {
                 super.onSuccess();
 
+                // handleMerge runs on the EDT; the merge is committed in the background, before finishing again
                 if (errorLineHandler.hasMergeError && handleMerge(myProject)) {
-                    finishInBackground(branchName, successMessage, finish);
+                    finishInBackground(branchName, successMessage, finish, true);
                 }
             }
         }.queue();

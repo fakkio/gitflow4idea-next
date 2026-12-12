@@ -73,7 +73,12 @@ public abstract class GitflowAction extends DumbAwareAction {
         setup(project);
     }
 
-    //returns true if merge successful, false otherwise
+    /**
+     * Opens the merge tool, then asks the user whether the merge is complete. Runs on the EDT, so it runs no git:
+     * once the user says yes, commit the merge with {@link #commitMerge(Project)} from a background thread.
+     *
+     * @return true if the user says the merge is complete, false otherwise
+     */
     public boolean handleMerge(final Project project) {
         // FIXME As of 201.0 the async version of this method still doesn't make use of the callback, else we'd
         //  simply use a FutureTask (which is a Runnable) and its get() method prior to launching the merge tool.
@@ -93,8 +98,6 @@ public abstract class GitflowAction extends DumbAwareAction {
                 end = System.currentTimeMillis();
             } while(end - start < 1000L); // Additional hack: a window open <1s obviously didn't open, let's try again.
 
-            myRepo.update();
-
             // And refreshing again so an onscreen file doesn't show in a conflicted state when the Y/N dialog show up.
             virtualFileMananger.syncRefresh();
             Thread.sleep(VFM_REFRESH_DELAY);
@@ -112,15 +115,6 @@ public abstract class GitflowAction extends DumbAwareAction {
         //merging can be done via intellij itself or any other util
         int answer = Messages.showYesNoDialog(myProject, "Was the merge completed succesfully?", "Merge", Messages.getQuestionIcon());
         if (answer==0){
-            GitMerger gitMerger=new GitMerger(myProject);
-
-            try {
-                gitMerger.mergeCommit(gitMerger.getMergingRoots());
-            } catch (VcsException e1) {
-                NotifyUtil.notifyError(myProject, "Error", "Error committing merge result");
-                e1.printStackTrace();
-            }
-
             return true;
         }
         else{
@@ -131,6 +125,24 @@ public abstract class GitflowAction extends DumbAwareAction {
         }
 
 
+    }
+
+    /**
+     * Commits the merge the user completed in {@link #handleMerge(Project)}. Runs git, so call it off the EDT.
+     *
+     * @return true if the merge was committed, false if committing it failed, which the user is told about
+     */
+    boolean commitMerge(final Project project) {
+        myRepo.update();
+
+        GitMerger gitMerger = new GitMerger(project);
+        try {
+            gitMerger.mergeCommit(gitMerger.getMergingRoots());
+            return true;
+        } catch (VcsException e) {
+            NotifyUtil.notifyError(project, "Error", "Error committing merge result: " + e.getMessage());
+            return false;
+        }
     }
 
     protected void runReadAction(Runnable runnable) {
