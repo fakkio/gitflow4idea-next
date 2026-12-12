@@ -12,6 +12,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Open the merge tool when finishing a feature, bugfix, release or hotfix stops on a merge conflict with git-flow-next, instead of reporting it as an error, and finish the branch once the merge is completed (#34).
 - Open the merge tool when finishing a hotfix stops on a merge conflict, as finishing a release already did, and finish the hotfix once the merge is completed, with the same tag message and without asking for it again (#34).
 - Ask whether the merge was completed, and finish the branch, once the merge tool closes after a conflict while finishing a branch, in recent IDEs such as IntelliJ IDEA 2026.3, instead of stopping with an IDE internal error and leaving the merge uncommitted. When committing the merge fails, the branch is no longer finished on top of the uncommitted merge (#34).
+- Stop logging "Slow operations are prohibited on EDT" in older IDEs such as IntelliJ IDEA 2024.2 when finishing a feature, bugfix, release or hotfix stops on a merge conflict, and open the merge tool once the IDE lists the conflicts, instead of after fixed waits that froze the IDE meanwhile (#35).
 
 ## [0.10.0] - 2026-12-10
 

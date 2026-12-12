@@ -3,6 +3,7 @@ package gitflow.actions;
 import com.intellij.openapi.actionSystem.AnActionEvent;
 import com.intellij.openapi.progress.ProgressIndicator;
 import com.intellij.openapi.progress.Task;
+import com.intellij.openapi.vcs.changes.ChangeListManager;
 import git4idea.commands.GitCommandResult;
 import git4idea.repo.GitRepository;
 import gitflow.ui.NotifyUtil;
@@ -93,16 +94,28 @@ public abstract class AbstractBranchAction extends GitflowAction {
                 }
 
                 myRepo.update();
+
+                if (errorLineHandler.hasMergeError) {
+                    refreshAfterMergeConflict();
+                }
             }
 
             @Override
             public void onSuccess() {
                 super.onSuccess();
 
-                // handleMerge runs on the EDT; the merge is committed in the background, before finishing again
-                if (errorLineHandler.hasMergeError && handleMerge(myProject)) {
-                    finishInBackground(branchName, successMessage, finish, true);
+                if (!errorLineHandler.hasMergeError) {
+                    return;
                 }
+
+                // The merge tool lists the conflicts the change list manager knows: wait for the update that
+                // refreshAfterMergeConflict scheduled. handleMerge runs on the EDT; the merge is committed in the
+                // background, before finishing again
+                ChangeListManager.getInstance(myProject).invokeAfterUpdate(true, () -> {
+                    if (!myProject.isDisposed() && handleMerge(myProject)) {
+                        finishInBackground(branchName, successMessage, finish, true);
+                    }
+                });
             }
         }.queue();
     }
