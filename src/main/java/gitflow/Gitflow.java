@@ -1,7 +1,6 @@
 package gitflow;
 
 import com.intellij.openapi.project.Project;
-import git4idea.commands.Git;
 import git4idea.commands.GitCommandResult;
 import git4idea.commands.GitLineHandlerListener;
 import git4idea.repo.GitRemote;
@@ -10,9 +9,11 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 /**
+ * The git-flow commands, run through git4idea's {@link git4idea.commands.Git}.
+ *
  * @author Opher Vishnia / opherv.com / opherv@gmail.com
  */
-public interface Gitflow extends Git {
+public interface Gitflow {
 
     GitCommandResult initRepo(@NotNull GitRepository repository,
                               GitflowInitOptions initOptions,

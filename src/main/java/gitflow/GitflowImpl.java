@@ -17,7 +17,12 @@ import java.util.HashMap;
  * @author Opher Vishnia / opherv.com / opherv@gmail.com
  */
 
-public class GitflowImpl extends GitImpl implements Gitflow {
+public class GitflowImpl implements Gitflow {
+
+    // Git is not meant to be extended: run its commands through the platform's instance instead
+    private static GitCommandResult runCommand(@NotNull GitLineHandler h) {
+        return Git.getInstance().runCommand(h);
+    }
 
     //we must use reflection to add this command, since the git4idea implementation doesn't expose it
     private GitCommand GitflowCommand() {
