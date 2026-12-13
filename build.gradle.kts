@@ -15,7 +15,7 @@ repositories {
 }
 
 group = "com.github.fakkio"
-version = "0.10.1"
+version = "1.0.0"
 
 // Platform to compile against. Pass -PplatformLocalPath=<IDE install dir> to reuse a
 // locally installed IDE instead of downloading one.
@@ -157,7 +157,7 @@ intellijPlatform {
             <p>Source code and issue tracker: <a href="https://github.com/fakkio/gitflow4idea-next">github.com/fakkio/gitflow4idea-next</a></p>
         """
         changeNotes = """
-            <H2>Changelog for 0.10.1</H2>
+            <H2>Changelog for 1.0.0</H2>
             <ul>
               <li>After resolving the merge conflicts of a release being finished, finish it in its own repository rather than the current file's one, in projects with several repositories, and without asking to confirm again #6</li>
               <li>Open the merge tool when finishing a feature, bugfix, release or hotfix stops on a merge conflict with git-flow-next, instead of reporting it as an error, and finish the branch once the merge is completed #34</li>

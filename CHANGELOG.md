@@ -7,7 +7,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-## [0.10.1] - 2026-12-13
+## [1.0.0] - 2026-12-13
 
 ### Fixed
 - After resolving the merge conflicts of a release being finished, finish it in its own repository rather than the current file's one, in projects with several repositories, and without asking to confirm again (#6).
@@ -105,8 +105,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Fork Git Flow Integration Plus and rename it to Git Flow Integration Next.
 - Replace the internal and removed platform APIs the plugin was using.
 
-[Unreleased]: https://github.com/fakkio/gitflow4idea-next/compare/v0.10.1...HEAD
-[0.10.1]: https://github.com/fakkio/gitflow4idea-next/compare/v0.10.0...v0.10.1
+[Unreleased]: https://github.com/fakkio/gitflow4idea-next/compare/v1.0.0...HEAD
+[1.0.0]: https://github.com/fakkio/gitflow4idea-next/compare/v0.10.0...v1.0.0
 [0.10.0]: https://github.com/fakkio/gitflow4idea-next/compare/v0.9.10...v0.10.0
 [0.9.10]: https://github.com/fakkio/gitflow4idea-next/compare/v0.9.9...v0.9.10
 [0.9.9]: https://github.com/fakkio/gitflow4idea-next/compare/v0.9.8...v0.9.9
