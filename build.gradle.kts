@@ -15,7 +15,7 @@ repositories {
 }
 
 group = "com.github.fakkio"
-version = "0.10.0"
+version = "0.10.1"
 
 // Platform to compile against. Pass -PplatformLocalPath=<IDE install dir> to reuse a
 // locally installed IDE instead of downloading one.
@@ -157,6 +157,14 @@ intellijPlatform {
             <p>Source code and issue tracker: <a href="https://github.com/fakkio/gitflow4idea-next">github.com/fakkio/gitflow4idea-next</a></p>
         """
         changeNotes = """
+            <H2>Changelog for 0.10.1</H2>
+            <ul>
+              <li>After resolving the merge conflicts of a release being finished, finish it in its own repository rather than the current file's one, in projects with several repositories, and without asking to confirm again #6</li>
+              <li>Open the merge tool when finishing a feature, bugfix, release or hotfix stops on a merge conflict with git-flow-next, instead of reporting it as an error, and finish the branch once the merge is completed #34</li>
+              <li>Open the merge tool when finishing a hotfix stops on a merge conflict, as finishing a release already did, and finish the hotfix once the merge is completed, with the same tag message and without asking for it again #34</li>
+              <li>Ask whether the merge was completed, and finish the branch, once the merge tool closes after a conflict while finishing a branch, in recent IDEs such as IntelliJ IDEA 2026.3, instead of stopping with an IDE internal error and leaving the merge uncommitted. When committing the merge fails, the branch is no longer finished on top of the uncommitted merge #34</li>
+              <li>Stop logging "Slow operations are prohibited on EDT" in older IDEs such as IntelliJ IDEA 2024.2 when finishing a feature, bugfix, release or hotfix stops on a merge conflict, and open the merge tool once the IDE lists the conflicts, instead of after fixed waits that froze the IDE meanwhile #35</li>
+            </ul>
             <H2>Changelog for 0.10.0</H2>
             <ul>
               <li>Report the plugin's errors from the IDE Internal Errors dialog: its report button now opens a new GitHub issue in the browser, with the plugin version, the IDE build, the operating system, your description and the stack trace filled in, for you to review and submit. Local paths and project names are left out, and nothing is sent from the IDE. When no browser can be opened, the issue text is copied to the clipboard and a notification says so #19</li>
