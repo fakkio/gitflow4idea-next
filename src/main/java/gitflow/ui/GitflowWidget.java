@@ -22,7 +22,7 @@ import com.intellij.openapi.actionSystem.DataContext;
 import com.intellij.openapi.actionSystem.PlatformCoreDataKeys;
 import com.intellij.openapi.actionSystem.impl.SimpleDataContext;
 import com.intellij.openapi.application.ApplicationManager;
-import com.intellij.openapi.application.ReadAction;
+import com.intellij.openapi.util.Computable;
 import com.intellij.openapi.fileEditor.FileEditor;
 import com.intellij.openapi.fileEditor.FileEditorManagerEvent;
 import com.intellij.openapi.fileEditor.FileEditorManagerListener;
@@ -400,7 +400,7 @@ public class GitflowWidget extends GitBranchWidget implements GitRepositoryChang
                 @Override
                 public void run() {
                     // The project is not disposed while the read action runs
-                    boolean gitRoot = ReadAction.compute(() -> {
+                    boolean gitRoot = ApplicationManager.getApplication().runReadAction((Computable<Boolean>) () -> {
                         if (project.isDisposed()) {
                             return false;
                         }

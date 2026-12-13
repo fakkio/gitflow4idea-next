@@ -1,7 +1,8 @@
 package gitflow;
 
-import com.intellij.openapi.application.ReadAction;
+import com.intellij.openapi.application.ApplicationManager;
 import com.intellij.openapi.project.Project;
+import com.intellij.openapi.util.Computable;
 import com.intellij.openapi.util.Disposer;
 import git4idea.GitUtil;
 import git4idea.repo.GitRepository;
@@ -40,7 +41,7 @@ public final class GitflowBranchUtilManager {
         if (repo == null) {
             return null;
         }
-        return ReadAction.compute(() -> {
+        return ApplicationManager.getApplication().runReadAction((Computable<GitflowBranchUtil>) () -> {
             GitflowBranchUtilManager manager = forProject(repo.getProject());
             return manager == null ? null : manager.branchUtils.get(repo.getPresentableUrl());
         });
@@ -53,7 +54,7 @@ public final class GitflowBranchUtilManager {
     static public void setupBranchUtil(@NotNull Project project, @NotNull GitRepository repo){
         // Outside the read action: it runs git
         GitflowBranchUtil branchUtil = new GitflowBranchUtil(project, repo);
-        ReadAction.run(() -> {
+        ApplicationManager.getApplication().runReadAction(() -> {
             GitflowBranchUtilManager manager = forProject(project);
             if (manager != null) {
                 manager.put(repo, branchUtil);
