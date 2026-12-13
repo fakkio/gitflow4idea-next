@@ -2,7 +2,16 @@
 
 A JetBrains IDE plugin that puts [git-flow](https://nvie.com/posts/a-successful-git-branching-model/) one click away: start, publish, track and finish features, releases, hotfixes and bugfixes without leaving the IDE.
 
+Get it from the [JetBrains Marketplace](https://plugins.jetbrains.com/plugin/36217-git-flow-integration-next).
+
 It is a maintained fork of [Git Flow Integration Plus](https://github.com/RubinCarter/gitflow4idea-plus), which stopped loading in recent IDE versions.
+
+**Built to keep working:**
+
+- **No more waiting for an update after every IDE release.** Every build is checked with the JetBrains Plugin Verifier on each IDE version from 2024.2 to 2026.3 and uses no deprecated or internal API, and the plugin sets no upper version limit, so it installs on a new IDE release the day it ships.
+- **No frozen IDE.** Git runs in the background: finishing a branch, resolving its merge conflicts and switching projects do not lock up the IDE or raise IDE internal errors.
+- **Clear messages.** When git-flow is missing or its version is not supported, the status bar says so and explains how to fix it, instead of reporting an IDE error.
+- **Maintained.** Problems reported from the IDE's error dialog open a prefilled issue on GitHub, where they are tracked and fixed in the open.
 
 <img src="docs/screenshots/status-bar-menu-feature.png" alt="The Gitflow popup in the status bar" width="260">
 
@@ -32,9 +41,10 @@ See [GITFLOW_VERSION.md](GITFLOW_VERSION.md) if the plugin reports an unsupporte
 ## Installation
 
 1. Uninstall *Git Flow Integration Plus* (or the original *Git Flow Integration*) if you have it. The plugins register the same actions and cannot be installed side by side.
-2. Download `gitflow4idea-next-<version>.zip` from the [releases page](https://github.com/fakkio/gitflow4idea-next/releases). Do not unpack it.
-3. In the IDE open **Settings > Plugins > ⚙ > Install Plugin from Disk…** and pick the zip.
-4. Restart the IDE.
+2. In the IDE open **Settings > Plugins > Marketplace**, search for *Git Flow Integration Next* and click **Install**. It is the same plugin as on its [Marketplace page](https://plugins.jetbrains.com/plugin/36217-git-flow-integration-next).
+3. Restart the IDE if asked.
+
+To install a version by hand instead, download `gitflow4idea-next-<version>.zip` from the [releases page](https://github.com/fakkio/gitflow4idea-next/releases), without unpacking it, then pick it in **Settings > Plugins > ⚙ > Install Plugin from Disk…**.
 
 Your keymap and the plugin's options carry over from the previous plugin.
 

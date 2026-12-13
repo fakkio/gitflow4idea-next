@@ -138,6 +138,14 @@ intellijPlatform {
         description = """
             <p>Run <a href="https://nvie.com/posts/a-successful-git-branching-model/">git-flow</a> from the IDE: start, publish, track and finish features, releases, hotfixes and bugfixes from the status bar or the Git menu, without typing <code>git flow</code> commands.</p>
 
+            <p><b>Built to keep working</b></p>
+            <ul>
+              <li><b>No more waiting for an update after every IDE release.</b> Every build is checked with the JetBrains Plugin Verifier on each IDE version from 2024.2 to 2026.3 and uses no deprecated or internal API, and the plugin sets no upper version limit, so it installs on a new IDE release the day it ships.</li>
+              <li><b>No frozen IDE.</b> Git runs in the background: finishing a branch, resolving its merge conflicts and switching projects do not lock up the IDE or raise IDE internal errors.</li>
+              <li><b>Clear messages.</b> When git-flow is missing or its version is not supported, the status bar says so and explains how to fix it, instead of reporting an IDE error.</li>
+              <li><b>Maintained.</b> Problems reported from the IDE's error dialog open a prefilled issue on GitHub, where they are tracked and fixed in the open.</li>
+            </ul>
+
             <p><b>What you get</b></p>
             <ul>
               <li>A <b>Gitflow</b> status bar widget listing the actions that apply to the current branch</li>
@@ -152,7 +160,7 @@ intellijPlatform {
             <p>git-flow must be installed and available as <code>git flow</code>. Supported implementations: <a href="https://github.com/gittower/git-flow-next">git-flow-next</a> (recommended, actively maintained), git-flow AVH Edition and gitflow-cjs. The original nvie/gitflow 0.4.1 is not supported.</p>
 
             <p><b>Why another Git Flow plugin</b></p>
-            <p>This is a maintained continuation of <a href="https://github.com/RubinCarter/gitflow4idea-plus">Git Flow Integration Plus</a> by Rubin Carter, itself based on <a href="https://github.com/OpherV/gitflow4idea">gitflow4idea</a> by Opher Vishnia. The released version of Git Flow Integration Plus is flagged as incompatible by IDE versions from 2024.2 onwards; this one is checked with the JetBrains Plugin Verifier on every version from 2024.2 to 2026.3 and ships the git-flow-next support that was only available in unreleased betas. Uninstall the older plugin before installing this one: they register the same actions.</p>
+            <p>This is a maintained continuation of <a href="https://github.com/RubinCarter/gitflow4idea-plus">Git Flow Integration Plus</a> by Rubin Carter, itself based on <a href="https://github.com/OpherV/gitflow4idea">gitflow4idea</a> by Opher Vishnia. The released version of Git Flow Integration Plus is flagged as incompatible by IDE versions from 2024.2 onwards; this one works on all of them and ships the git-flow-next support that was only available in unreleased betas. Uninstall the older plugin before installing this one: they register the same actions.</p>
 
             <p>Source code and issue tracker: <a href="https://github.com/fakkio/gitflow4idea-next">github.com/fakkio/gitflow4idea-next</a></p>
         """
