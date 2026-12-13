@@ -77,16 +77,6 @@ class RepoActions extends BranchActionGroup implements PopupElementWithAdditiona
         return actionList;
     }
 
-    public DefaultActionGroup getRepoActionGroup(boolean includeAdvanced){
-        DefaultActionGroup actionGroup = new DefaultActionGroup();
-
-        for (AnAction action : this.getRepoActions(includeAdvanced)) {
-            actionGroup.add(action);
-        }
-
-        return actionGroup;
-    }
-
     // getChildren() only creates the actions: it touches no Swing or EDT-only state
     @Override
     public @NotNull ActionUpdateThread getActionUpdateThread() {
