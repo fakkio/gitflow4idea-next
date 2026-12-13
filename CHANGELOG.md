@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.10.1] - 2026-12-13
+
+### Fixed
+- After resolving the merge conflicts of a release being finished, finish it in its own repository rather than the current file's one, in projects with several repositories, and without asking to confirm again (#6).
+- Open the merge tool when finishing a feature, bugfix, release or hotfix stops on a merge conflict with git-flow-next, instead of reporting it as an error, and finish the branch once the merge is completed (#34).
+- Open the merge tool when finishing a hotfix stops on a merge conflict, as finishing a release already did, and finish the hotfix once the merge is completed, with the same tag message and without asking for it again (#34).
+- Ask whether the merge was completed, and finish the branch, once the merge tool closes after a conflict while finishing a branch, in recent IDEs such as IntelliJ IDEA 2026.3, instead of stopping with an IDE internal error and leaving the merge uncommitted. When committing the merge fails, the branch is no longer finished on top of the uncommitted merge (#34).
+- Stop logging "Slow operations are prohibited on EDT" in older IDEs such as IntelliJ IDEA 2024.2 when finishing a feature, bugfix, release or hotfix stops on a merge conflict, and open the merge tool once the IDE lists the conflicts, instead of after fixed waits that froze the IDE meanwhile (#35).
+
 ## [0.10.0] - 2026-12-10
 
 ### Added
@@ -96,7 +105,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Fork Git Flow Integration Plus and rename it to Git Flow Integration Next.
 - Replace the internal and removed platform APIs the plugin was using.
 
-[Unreleased]: https://github.com/fakkio/gitflow4idea-next/compare/v0.10.0...HEAD
+[Unreleased]: https://github.com/fakkio/gitflow4idea-next/compare/v0.10.1...HEAD
+[0.10.1]: https://github.com/fakkio/gitflow4idea-next/compare/v0.10.0...v0.10.1
 [0.10.0]: https://github.com/fakkio/gitflow4idea-next/compare/v0.9.10...v0.10.0
 [0.9.10]: https://github.com/fakkio/gitflow4idea-next/compare/v0.9.9...v0.9.10
 [0.9.9]: https://github.com/fakkio/gitflow4idea-next/compare/v0.9.8...v0.9.9

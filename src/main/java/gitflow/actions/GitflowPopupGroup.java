@@ -1,6 +1,5 @@
 package gitflow.actions;
 
-import com.intellij.openapi.actionSystem.ActionGroup;
 import com.intellij.openapi.actionSystem.DefaultActionGroup;
 import com.intellij.openapi.project.Project;
 import git4idea.GitUtil;
@@ -40,10 +39,8 @@ public class GitflowPopupGroup {
 
 
         if (gitRepositories.size() == 1){
-            ActionGroup repoActions =
-                    (new RepoActions(gitRepositories.get(0), gitRepositories.get(0) == currentRepository))
-                            .getRepoActionGroup(includeAdvanced);
-            actionGroup.addAll(repoActions);
+            GitRepository repo = gitRepositories.get(0);
+            actionGroup.addAll(new RepoActions(repo, repo == currentRepository).getRepoActions(includeAdvanced));
         }
         else{
             for (GitRepository repo : gitRepositories) {
@@ -53,7 +50,7 @@ public class GitflowPopupGroup {
         }
     }
 
-    public ActionGroup getActionGroup (){
+    public DefaultActionGroup getActionGroup (){
 
         return actionGroup;
     }

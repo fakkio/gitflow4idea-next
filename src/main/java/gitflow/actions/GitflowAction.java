@@ -9,6 +9,9 @@ import com.intellij.openapi.project.DumbAwareAction;
 import com.intellij.openapi.project.Project;
 import com.intellij.openapi.ui.Messages;
 import com.intellij.openapi.vcs.VcsException;
+import com.intellij.openapi.vcs.changes.VcsDirtyScopeManager;
+import com.intellij.openapi.vfs.VfsUtil;
+import com.intellij.openapi.vfs.VirtualFile;
 import com.intellij.openapi.vfs.VirtualFileManager;
 import git4idea.branch.GitBranchUtil;
 import git4idea.merge.GitMerger;
@@ -24,8 +27,6 @@ import org.jetbrains.annotations.Nullable;
 import java.util.ArrayList;
 
 public abstract class GitflowAction extends DumbAwareAction {
-
-    private static final long VFM_REFRESH_DELAY = 750L;
 
     Project myProject;
     Gitflow myGitflow = ApplicationManager.getApplication().getService(Gitflow.class);
@@ -73,37 +74,28 @@ public abstract class GitflowAction extends DumbAwareAction {
         setup(project);
     }
 
-    //returns true if merge successful, false otherwise
+    /**
+     * Refreshes the repository's files from disk after git-flow stopped on a merge conflict, and has the change list
+     * manager update their status, so that the merge tool {@link #handleMerge(Project)} opens lists the conflicts.
+     * Refreshing synchronously is a slow operation, which the IDE reports as an error on the EDT, so call it off the
+     * EDT, then call {@link #handleMerge(Project)} once the change list manager is up to date.
+     */
+    void refreshAfterMergeConflict() {
+        VirtualFile root = myRepo.getRoot();
+        VfsUtil.markDirtyAndRefresh(false, true, true, root);
+        VcsDirtyScopeManager.getInstance(myProject).dirDirtyRecursively(root);
+    }
+
+    /**
+     * Opens the merge tool, then asks the user whether the merge is complete. Runs on the EDT, so it runs no git and
+     * refreshes no files: call it once {@link #refreshAfterMergeConflict()} is done and the change list manager has
+     * updated. Once the user says yes, commit the merge with {@link #commitMerge(Project)} from a background thread.
+     *
+     * @return true if the user says the merge is complete, false otherwise
+     */
     public boolean handleMerge(final Project project) {
-        // FIXME As of 201.0 the async version of this method still doesn't make use of the callback, else we'd
-        //  simply use a FutureTask (which is a Runnable) and its get() method prior to launching the merge tool.
-        virtualFileMananger.syncRefresh();
-
-        try {
-            long start, end = System.currentTimeMillis();
-            do {
-                start = end;
-                // Hence this ugly hack, to let the time to intellij to catch up with the external changes made by the
-                // CLI before being able to run the merge tool. Else the tool won't have the right state, won't display,
-                // and the merge success Y/N dialog will appear directly! Anyway, in v193 500ms was sufficient,
-                // but in v201 the right value seems to be in the [700-750]ms range (on the committer's machine).
-                Thread.sleep(VFM_REFRESH_DELAY);
-
-                GitflowActions.runMergeTool(project); // The window is modal, so we can measure how long it's opened.
-                end = System.currentTimeMillis();
-            } while(end - start < 1000L); // Additional hack: a window open <1s obviously didn't open, let's try again.
-
-            myRepo.update();
-
-            // And refreshing again so an onscreen file doesn't show in a conflicted state when the Y/N dialog show up.
-            virtualFileMananger.syncRefresh();
-            Thread.sleep(VFM_REFRESH_DELAY);
-
-            return askUserForMergeSuccess(project);
-        }
-        catch (InterruptedException ignored) {
-            return false;
-        }
+        GitflowActions.runMergeTool(project);
+        return askUserForMergeSuccess(project);
     }
 
     private static boolean askUserForMergeSuccess(Project myProject) {
@@ -112,15 +104,6 @@ public abstract class GitflowAction extends DumbAwareAction {
         //merging can be done via intellij itself or any other util
         int answer = Messages.showYesNoDialog(myProject, "Was the merge completed succesfully?", "Merge", Messages.getQuestionIcon());
         if (answer==0){
-            GitMerger gitMerger=new GitMerger(myProject);
-
-            try {
-                gitMerger.mergeCommit(gitMerger.getMergingRoots());
-            } catch (VcsException e1) {
-                NotifyUtil.notifyError(myProject, "Error", "Error committing merge result");
-                e1.printStackTrace();
-            }
-
             return true;
         }
         else{
@@ -131,6 +114,24 @@ public abstract class GitflowAction extends DumbAwareAction {
         }
 
 
+    }
+
+    /**
+     * Commits the merge the user completed in {@link #handleMerge(Project)}. Runs git, so call it off the EDT.
+     *
+     * @return true if the merge was committed, false if committing it failed, which the user is told about
+     */
+    boolean commitMerge(final Project project) {
+        myRepo.update();
+
+        GitMerger gitMerger = new GitMerger(project);
+        try {
+            gitMerger.mergeCommit(gitMerger.getMergingRoots());
+            return true;
+        } catch (VcsException e) {
+            NotifyUtil.notifyError(project, "Error", "Error committing merge result: " + e.getMessage());
+            return false;
+        }
     }
 
     protected void runReadAction(Runnable runnable) {
